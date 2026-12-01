@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bando Hiring Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0B;--card:#161616;--card2:#1D1D1D;--line:#2E2E2E;--gold:#E8B931;--red:#D7263D;--green:#2FA35A;--ink:#F2EFE8;--muted:#BDB8AE}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:16px}
+.kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:600;margin:0}
+h1{font-family:'Space Grotesk',sans-serif;font-size:30px;margin:4px 0 0}
+h2{font-family:'Space Grotesk',sans-serif;font-size:20px;margin:0 0 10px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin:18px 0 8px}
+.btn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat{background:var(--card);border-radius:12px;padding:12px 16px;min-width:130px}
+.stat b{font-family:'Space Grotesk',sans-serif;font-size:26px;display:block}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600;min-height:42px}
+.tab.on{border-color:var(--gold);color:var(--gold);background:rgba(232,185,49,.12)}
+input[type=search],input[type=text],input[type=password],textarea,select{background:#0B0B0B;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);padding:11px 12px;width:100%}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-left:3px solid transparent;color:var(--ink)}
+.row:hover,.row.on{background:var(--card2);border-left-color:var(--gold)}
+.row b{display:block;font-size:15px}.row small{color:var(--muted);font-size:12px}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;align-self:center}
+.p-rsvp{background:rgba(232,185,49,.15);color:var(--gold)}.p-in{background:rgba(47,163,90,.18);color:#5BD083}
+.p-hire{background:rgba(47,163,90,.18);color:#5BD083}.p-pass{background:rgba(215,38,61,.18);color:#FF8A98}.p-cb{background:rgba(232,185,49,.15);color:var(--gold)}
+.panel{background:var(--card);border-radius:14px;padding:18px;min-height:300px}
+.empty{color:var(--muted);text-align:center;padding:60px 10px}
+dl{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:6px 12px;margin:0}
+dt{color:var(--muted);font-size:13px}dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.resume img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.sc{background:var(--card2);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.sc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--gold);background:rgba(232,185,49,.14);color:var(--gold)}
+.seg label:has(input:focus-visible){outline:2px solid var(--gold)}
+.dots label{width:44px;justify-content:center;padding:9px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.srow small{color:var(--muted);display:block;font-size:12px}
+.q{margin-bottom:12px}.q p{margin:0 0 6px;font-weight:600;font-size:14px}
+textarea{min-height:56px;resize:vertical}
+.tot{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700}
+.msg{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
+.lock{max-width:360px;margin:16vh auto;background:var(--card);border-radius:14px;padding:24px;text-align:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+<p class="kicker">The Bando ATL · Internal</p>
+<h1 style="margin-bottom:16px">Hiring Dashboard</h1>
+<form id="lockForm"><label for="pass" class="kicker" style="display:block;margin-bottom:8px">Passcode</label>
+<input type="password" id="pass" autocomplete="current-password">
+<button class="btn gold" style="width:100%;margin-top:12px" type="submit">Open</button></form>
+<p class="msg" id="lockMsg" role="alert"></p>
+</div>
+
+<div class="wrap hide" id="app">
+<header>
+<div><p class="kicker">The Bando ATL · Job Fair Dec 8 &amp; 15</p><h1>Hiring Dashboard</h1></div>
+<div style="display:flex;gap:8px"><button class="btn" id="refresh">Refresh</button><button class="btn" id="logout">Lock</button></div>
+</header>
+
+<div class="stats" id="stats"></div>
+<div class="bar">
+<button class="tab on" data-v="all">Everyone</button>
+<button class="tab" data-v="rsvp">RSVP (not checked in)</button>
+<button class="tab" data-v="in">Checked in</button>
+<div style="flex:1;min-width:200px"><input type="search" id="q" placeholder="Search name, phone, role" aria-label="Search candidates"></div>
+</div>
+
+<div class="grid">
+<div class="list" id="list" role="list"></div>
+<div class="panel" id="panel"><p class="empty">Pick a candidate to see their info, resume and scorecards.</p></div>
+</div>
+</div>
+
+<template id="scoreTpl">
+<form class="sf">
+<h3>Scorecard <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500">optional · Terry and Darius can each save one</span></h3>
+<div class="q"><p>Role</p><div class="seg"><label><input type="radio" name="role" value="Crew Member" checked>Crew</label><label><input type="radio" name="role" value="Team Leader">Team Leader</label><label><input type="radio" name="role" value="Kitchen Director">Kitchen Director</label></div></div>
+<div class="crewQ">
+<div class="q"><p>1. Tell me about your last food service job. What did you do on a normal shift?</p><textarea name="c1"></textarea></div>
+<div class="q"><p>2. Can you work full-time, Wed–Sun, plus Tuesday prep?</p><textarea name="c2"></textarea></div>
+<div class="q"><p>3. How are you getting here every day, and how long does it take?</p><textarea name="c3"></textarea></div>
+<div class="q"><p>4. A customer says their order is wrong and they're upset. What do you do?</p><textarea name="c4"></textarea></div>
+<div class="q"><p>5. When can you start?</p><textarea name="c5"></textarea></div>
+</div>
+<div class="leadQ hide">
+<div class="q"><p>1. Tell me about the last team you led: where, your title, how many people.</p><textarea name="l1"></textarea></div>
+<div class="q"><p>2. A team member doesn't show up 30 minutes before a Friday rush. What do you do?</p><textarea name="l2"></textarea></div>
+<div class="q"><p>3. Tell me about a time you corrected someone who wasn't meeting the standard.</p><textarea name="l3"></textarea></div>
+<div class="q"><p>4. Have you opened and closed a store, done inventory counts or ordering?</p><textarea name="l4"></textarea></div>
+<div class="q"><p>5. ServSafe Manager certificate? If not, will you get it in 30 days?</p><textarea name="l5"></textarea></div>
+<div class="q"><p>6. Can you work full-time, Wed–Sun, plus Tuesday prep?</p><textarea name="l6"></textarea></div>
+<div class="q"><p>7. What pay are you looking for?</p><textarea name="l7"></textarea></div>
+</div>
+<h3>Scores · 1 = poor, 5 = excellent</h3>
+<div class="scores"></div>
+<div class="srow" style="border:none"><span class="tot">0 / 25</span><span class="pill tag"></span></div>
+<div class="q"><p>Decision</p><div class="seg"><label><input type="radio" name="decision" value="Hire now">Hire now</label><label><input type="radio" name="decision" value="Callback">Callback</label><label><input type="radio" name="decision" value="Pass">Pass</label></div></div>
+<div class="q"><p>Pay they asked for</p><input type="text" name="pay"></div>
+<div class="q"><p>Red flags</p><textarea name="flags"></textarea></div>
+<div class="q"><p>Best thing about them</p><textarea name="best"></textarea></div>
+<div class="q"><p>Next step &amp; who owns it</p><input type="text" name="next"></div>
+<div class="q"><p>Scored by</p><div class="seg"><label><input type="radio" name="interviewer" value="Terry">Terry</label><label><input type="radio" name="interviewer" value="Darius">Darius</label></div></div>
+<div style="display:flex;gap:8px"><button class="btn gold" type="submit">Save scorecard</button><button class="btn cancel" type="button">Clear</button></div>
+<p class="msg sm" role="status"></p>
+</form>
+</template>
+
+<script>
+// Paste the Google Apps Script web app URL here after deploying (see README).
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTqY2LNDvmlK393l1_flY2BpBdI9HaccocnU2wXdecvdMDuHhiPtZAzI7M7Ik-xxW-/exec';
+
+const AREAS = [
+  ['experience', 'Relevant experience', 'Crew: food service · Leaders: has run shifts, a store or a kitchen'],
+  ['availability', 'Availability', 'Full schedule, no conflicts'],
+  ['reliability', 'Reliability', 'Steady work history, easy commute'],
+  ['skills', 'Skills check', 'Fast, accurate, stays calm'],
+  ['attitude', 'Attitude & fit', 'Friendly, coachable, takes ownership'],
+  ['leadership', 'Leadership', 'Clear, specific answers on people and problems']
+];
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let KEY = '', DATA = null, VIEW = 'all', CUR = null;
+try { KEY = sessionStorage.getItem('bandoKey') || ''; } catch (e) {}
+
+async function api(params) {
+  const r = await fetch(API_URL + '?' + new URLSearchParams({ ...params, key: KEY }));
+  return r.json();
+}
+async function load() {
+  const d = await api({ action: 'list' });
+  if (!d.ok) throw new Error(d.error || 'failed');
+  DATA = build(d); render();
+}
+const digits = p => String(p || '').replace(/\D/g, '').slice(-10);
+const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+
+function build(d) {
+  const people = [];
+  const byR = {};
+  for (const r of d.rsvp) { const p = { id: r['ID'], name: (r['First name'] + ' ' + r['Last name']).trim(), phone: r['Phone'], email: r['Email'], role: r['Position'], fair: r['Job fair RSVP'], when: r['Submitted'], rsvp: r, intake: null }; byR[p.id] = p; people.push(p); }
+  for (const i of d.intake) {
+    const linked = i['Linked RSVP'] && byR[i['Linked RSVP']];
+    if (linked) { linked.intake = i; linked.checkin = i['ID']; continue; }
+    people.push({ id: i['ID'], checkin: i['ID'], name: i['Full name'], phone: i['Phone'], email: i['Email'], role: i['Roles'], when: i['Submitted'], rsvp: null, intake: i });
+  }
+  for (const p of people) {
+    const keys = [p.id, p.checkin].filter(Boolean);
+    p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
+  }
+  people.sort((a, b) => new Date(b.when) - new Date(a.when));
+  return people;
+}
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : !!p.intake))
+    .filter(p => !q || [p.name, p.phone, p.role, p.email, p.id, p.checkin].join(' ').toLowerCase().includes(q));
+  const st = $('#stats'); st.textContent = '';
+  const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
+  n(DATA.length, 'Total'); n(DATA.filter(p => p.rsvp).length, 'RSVPs'); n(DATA.filter(p => p.intake).length, 'Checked in');
+  n(DATA.filter(p => p.scores.some(s => s['Decision'] === 'Hire now')).length, 'Hire now');
+  const box = $('#list'); box.textContent = '';
+  if (!list.length) { box.append(el('p', 'empty', 'No one here yet.')); return; }
+  for (const p of list) {
+    const b = el('button', 'row' + (CUR === p ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
+    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair)].filter(Boolean).join(' · ')));
+    const last = p.scores[p.scores.length - 1];
+    const pill = last ? el('span', 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[last['Decision']] || 'p-cb'), last['Decision'])
+      : el('span', 'pill ' + (p.intake ? 'p-in' : 'p-rsvp'), p.intake ? 'Checked in' : 'RSVP');
+    b.append(left, pill);
+    b.addEventListener('click', () => { CUR = p; render(); detail(p); });
+    box.append(b);
+  }
+}
+
+function dl(pairs) {
+  const d = el('dl');
+  for (const [k, v] of pairs) { if (v === '' || v == null) continue; d.append(el('dt', null, k), el('dd', null, String(v))); }
+  return d;
+}
+
+function detail(p) {
+  const pn = $('#panel'); pn.textContent = '';
+  const top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start';
+  const t = el('div'); t.append(el('p', 'kicker', p.checkin ? 'Checked in · ' + p.checkin : 'RSVP · ' + p.id), el('h2', null, p.name));
+  const add = el('button', 'btn gold', 'Go to scorecard ↓'); add.type = 'button';
+  top.append(t, add); pn.append(top);
+  pn.append(dl([['Phone', p.phone], ['Email', p.email], ['Role', p.role]]));
+  if (p.rsvp) { pn.append(el('h3', null, 'Careers page application')); pn.append(dl([['Applied', fmtDate(p.rsvp['Submitted'])], ['Position', p.rsvp['Position']], ['Availability', p.rsvp['Availability']], ['Job fair RSVP', p.rsvp['Job fair RSVP']], ['Message', p.rsvp['Message']]])); }
+  if (p.intake) {
+    const i = p.intake;
+    pn.append(el('h3', null, 'Job fair intake form'));
+    pn.append(dl([['Checked in', fmtDate(i['Submitted'])], ['Roles', i['Roles']], ['Full-time on schedule', i['Full-time on schedule']], ["Can't work", i['Cannot work']],
+      ['Working elsewhere', i['Working elsewhere now']], ['Transport', i['Transport']], ['Commute', i['Commute']], ['18+', i['18 or older']], ['Allowed to work in US', i['Allowed to work in US']],
+      ['Years food service', i['Years food service']], ['Years leading', i['Years leading']], ['ServSafe', i['ServSafe']], ['Most recent job', i['Most recent job']],
+      ['Job before that', i['Job before that']], ['Pay wanted', i['Pay wanted']], ['Earliest start', i['Earliest start']], ['Heard about us', i['Heard about us']]]));
+  } else pn.append(el('p', 'msg', 'Not checked in at the job fair yet. Their intake form shows here once they scan the QR code.'));
+  const files = [p.intake && p.intake['Resume file'], p.rsvp && p.rsvp['Resume file']].filter(Boolean);
+  pn.append(el('h3', null, 'Resume'));
+  if (!files.length) pn.append(el('p', 'msg', 'No resume on file.'));
+  for (const fid of [...new Set(files)]) {
+    const holder = el('div', 'resume'); const btn = el('button', 'btn', 'Show resume'); btn.type = 'button'; holder.append(btn); pn.append(holder);
+    btn.addEventListener('click', async () => {
+      btn.textContent = 'Loading...';
+      try {
+        const f = await api({ action: 'file', id: fid }); if (!f.ok) throw 0;
+        const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bin], { type: f.type }));
+        holder.textContent = '';
+        if (f.type.startsWith('image/')) { const im = el('img'); im.src = url; im.alt = 'Resume of ' + p.name; holder.append(im); }
+        else { const a = el('a', 'btn', 'Open ' + f.name); a.href = url; a.target = '_blank'; a.rel = 'noopener'; holder.append(a); }
+      } catch (e) { btn.textContent = 'Could not load. Try again'; }
+    });
+  }
+  pn.append(el('h3', null, 'Scorecards (' + p.scores.length + ')'));
+  if (!p.scores.length) pn.append(el('p', 'msg', 'No scorecards saved yet.'));
+  for (const s of p.scores) {
+    const c = el('div', 'sc'); const tp = el('div', 'top');
+    tp.append(el('b', null, s['Interviewer'] + ' · ' + s['Role']), el('span', 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[s['Decision']] || 'p-cb'), s['Decision'] + ' · ' + s['Total'] + '/' + s['Out of']));
+    c.append(tp);
+    c.append(dl([['Experience', s['Experience']], ['Availability', s['Availability']], ['Reliability', s['Reliability']], ['Skills check', s['Skills check']], ['Attitude & fit', s['Attitude & fit']], ['Leadership', s['Leadership']],
+      ['Q1', s['Q1']], ['Q2', s['Q2']], ['Q3', s['Q3']], ['Q4', s['Q4']], ['Q5', s['Q5']], ['Q6', s['Q6']], ['Q7', s['Q7']], ['Pay asked', s['Pay asked']], ['Red flags', s['Red flags']], ['Best thing', s['Best thing']], ['Next step', s['Next step']], ['Saved', fmtDate(s['Submitted'])]]));
+    pn.append(c);
+  }
+  const slot = el('div'); pn.append(slot); scoreForm(slot, p);
+  add.addEventListener('click', () => slot.scrollIntoView({ behavior: 'smooth' }));
+}
+
+function scoreForm(slot, p) {
+  const f = $('#scoreTpl').content.firstElementChild.cloneNode(true); slot.append(f);
+  const E = n => f.elements[n];
+  const sc = f.querySelector('.scores');
+  for (const [k, t, d] of AREAS) {
+    const r = el('div', 'srow'); r.dataset.k = k;
+    const tx = el('div'); tx.append(el('b', null, t), el('small', null, d));
+    const seg = el('div', 'seg dots');
+    for (let n = 1; n <= 5; n++) { const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = k; i.value = n; l.append(i, document.createTextNode(n)); seg.append(l); }
+    r.append(tx, seg); sc.append(r);
+  }
+  if (/Team Leader/.test(p.role || '')) E('role').value = 'Team Leader';
+  if (/Kitchen Director/.test(p.role || '')) E('role').value = 'Kitchen Director';
+  const lead = () => E('role').value !== 'Crew Member';
+  const upd = () => {
+    const L = lead();
+    f.querySelector('.crewQ').classList.toggle('hide', L); f.querySelector('.leadQ').classList.toggle('hide', !L);
+    f.querySelector('.srow[data-k="leadership"]').classList.toggle('hide', !L);
+    const keys = AREAS.map(a => a[0]).filter(k => L || k !== 'leadership');
+    const tot = keys.reduce((s, k) => s + Number(E(k).value || 0), 0), out = keys.length * 5, pass = L ? 24 : 18;
+    f.querySelector('.tot').textContent = tot + ' / ' + out;
+    const tag = f.querySelector('.tag'); const all = keys.every(k => E(k).value);
+    tag.textContent = all ? (tot >= pass ? 'Hire-now range' : 'Below ' + pass) : '';
+    tag.className = 'pill tag ' + (all ? (tot >= pass ? 'p-hire' : 'p-pass') : '');
+  };
+  f.addEventListener('change', upd); upd();
+  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); if (/Team Leader/.test(p.role || '')) E('role').value = 'Team Leader'; upd(); f.querySelector('.sm').textContent = ''; });
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault(); const m = f.querySelector('.sm');
+    if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; return; }
+    if (!E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
+    const L = lead(), px = L ? 'l' : 'c';
+    const a = { id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
+      pay: E('pay').value, flags: E('flags').value, best: E('best').value, next: E('next').value };
+    for (let n = 1; n <= 7; n++) a['q' + n] = E(px + n) ? E(px + n).value : '';
+    for (const [k] of AREAS) if (k !== 'leadership' || L) a[k] = E(k).value;
+    m.textContent = 'Saving...';
+    try {
+      const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'score', key: KEY, answers: a }) })).json();
+      if (!r.ok) throw new Error(r.error);
+      await load(); CUR = DATA.find(x => x.id === p.id) || null; render(); if (CUR) detail(CUR);
+    } catch (e) { m.textContent = 'Not saved. Check the connection and try again.'; }
+  });
+}
+
+async function unlock(k) {
+  KEY = k; $('#lockMsg').textContent = 'Opening...';
+  try { await load(); try { sessionStorage.setItem('bandoKey', k); } catch (e) {} $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); }
+  catch (e) { $('#lockMsg').textContent = 'Wrong passcode or no connection.'; KEY = ''; }
+}
+$('#lockForm').addEventListener('submit', e => { e.preventDefault(); unlock($('#pass').value.trim()); });
+$('#logout').addEventListener('click', () => { try { sessionStorage.removeItem('bandoKey'); } catch (e) {} location.reload(); });
+$('#refresh').addEventListener('click', () => load().then(() => { if (CUR) { CUR = DATA.find(x => x.id === CUR.id) || null; if (CUR) detail(CUR); } }));
+$('#q').addEventListener('input', render);
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); VIEW = b.dataset.v; render(); }));
+if (KEY) unlock(KEY);
+</script>
+</body>
+</html>
