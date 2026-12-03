@@ -73,6 +73,7 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 .toast.on{opacity:1}
 .lock{max-width:360px;margin:16vh auto;background:var(--card);border-radius:14px;padding:24px;text-align:center}
 .hide{display:none!important}
+#scoresBox,.slot{scroll-margin-top:72px}
 
 @media (max-width:860px){
   .wrap{padding:14px 12px 40px}
@@ -98,6 +99,7 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
   .srow{flex-direction:column;align-items:stretch;gap:8px}
   .dots{grid-template-columns:repeat(5,1fr)}
   .seg label{flex:1}
+  .resume img{max-height:45vh;width:auto;max-width:100%;margin:0 auto}
   .savebar{position:sticky;bottom:0;background:var(--bg);margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 }
 </style>
@@ -341,8 +343,8 @@ function detail(p) {
 
   const scoresBox = el('div'); scoresBox.id = 'scoresBox'; pn.append(scoresBox);
   refreshScores(p);
-  const slot = el('div'); pn.append(slot); scoreForm(slot, p);
-  add.addEventListener('click', () => slot.scrollIntoView({ behavior: 'smooth' }));
+  const slot = el('div', 'slot'); pn.append(slot); scoreForm(slot, p);
+  add.addEventListener('click', () => slot.scrollIntoView());
 }
 
 // Redraw only the saved-scorecards list, so a background refresh never wipes a form being filled in.
@@ -418,7 +420,7 @@ function scoreForm(slot, p) {
     PENDING.push(job);
     f.reset(); setRole(); setWho(); upd(); f.querySelector('details').open = false; m.textContent = '';
     apply();
-    document.getElementById('scoresBox').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('scoresBox').scrollIntoView();
     toast('Scorecard saved');
     send(job);
   });
