@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0B0B">
+<title>Bando Hiring Dashboard</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0B;--card:#161616;--card2:#1D1D1D;--line:#2E2E2E;--gold:#E8B931;--red:#D7263D;--green:#2FA35A;--ink:#F2EFE8;--muted:#BDB8AE}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:16px}
+.kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:600;margin:0}
+h1{font-family:'Space Grotesk',sans-serif;font-size:30px;margin:4px 0 0}
+h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 10px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin:20px 0 8px}
+.btn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.sync{font-size:12px;color:var(--muted);align-self:center}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:12px;padding:12px 16px}
+.stat b{font-family:'Space Grotesk',sans-serif;font-size:26px;display:block}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:8px}
+.tab{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600;min-height:42px;white-space:nowrap}
+.tab.on{border-color:var(--gold);color:var(--gold);background:rgba(232,185,49,.12)}
+input[type=search],input[type=text],input[type=password],textarea{background:#0B0B0B;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);padding:11px 12px;width:100%;font-size:16px}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:start}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border:0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-left:3px solid transparent;color:var(--ink)}
+.row:hover,.row.on{background:var(--card2);border-left-color:var(--gold)}
+.row b{display:block;font-size:15px}.row small{color:var(--muted);font-size:12px}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;align-self:center}
+.p-rsvp{background:rgba(232,185,49,.15);color:var(--gold)}.p-in{background:rgba(47,163,90,.18);color:#5BD083}
+.p-hire{background:rgba(47,163,90,.18);color:#5BD083}.p-pass{background:rgba(215,38,61,.18);color:#FF8A98}.p-cb{background:rgba(232,185,49,.15);color:var(--gold)}
+.panel{background:var(--card);border-radius:14px;padding:18px;min-height:300px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.back{display:none}
+.empty{color:var(--muted);text-align:center;padding:60px 10px}
+dl{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:6px 12px;margin:0}
+dt{color:var(--muted);font-size:13px}dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.resume img{max-width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+.sc{background:var(--card2);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.sc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.sc details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
+.sc.pending{opacity:.75}.sc.failed{outline:1.5px solid var(--red)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--gold);background:rgba(232,185,49,.14);color:var(--gold)}
+.seg label:has(input:focus-visible){outline:2px solid var(--gold)}
+.dots{display:grid;grid-template-columns:repeat(5,48px);gap:6px}
+.dots label{padding:9px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow small{color:var(--muted);display:block;font-size:12px}
+.q{margin-bottom:12px}.q p{margin:0 0 6px;font-weight:600;font-size:14px}
+textarea{min-height:48px;resize:vertical}
+details.notes{background:var(--card2);border-radius:10px;padding:0 12px;margin:6px 0 4px}
+details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;list-style-position:inside}
+.tot{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700}
+.savebar{display:flex;gap:8px;align-items:center;padding:12px 0 4px}
+.savebar .gold{flex:1}
+.msg{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.lock{max-width:360px;margin:16vh auto;background:var(--card);border-radius:14px;padding:24px;text-align:center}
+.hide{display:none!important}
+
+@media (max-width:860px){
+  .wrap{padding:14px 12px 40px}
+  header{align-items:center;padding-bottom:10px;margin-bottom:12px}
+  header .kicker{font-size:10px;letter-spacing:2px}
+  h1{font-size:22px}
+  header .btn{min-height:40px;padding:8px 12px}
+  .stats{gap:6px;margin-bottom:10px}
+  .stat{padding:8px 6px;text-align:center}
+  .stat b{font-size:20px}.stat span{font-size:10px;letter-spacing:.5px}
+  .bar{flex-direction:column;gap:8px}
+  .tabs{overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .tabs::-webkit-scrollbar{display:none}
+  .grid{grid-template-columns:1fr}
+  body.detail .listView{display:none}
+  body:not(.detail) .panel{display:none}
+  .panel{position:static;max-height:none;overflow:visible;padding:0 2px;background:none;min-height:0}
+  .back{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -12px 10px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;gap:10px}
+  .back .btn{min-height:40px}
+  .back b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  dl{grid-template-columns:1fr;gap:0}
+  dt{margin-top:8px;font-size:12px}
+  .srow{flex-direction:column;align-items:stretch;gap:8px}
+  .dots{grid-template-columns:repeat(5,1fr)}
+  .seg label{flex:1}
+  .savebar{position:sticky;bottom:0;background:var(--bg);margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+<p class="kicker">The Bando ATL · Internal</p>
+<h1 style="margin-bottom:16px">Hiring Dashboard</h1>
+<form id="lockForm"><label for="pass" class="kicker" style="display:block;margin-bottom:8px">Passcode</label>
+<input type="password" id="pass" autocomplete="current-password">
+<button class="btn gold" style="width:100%;margin-top:12px" type="submit">Open</button></form>
+<p class="msg" id="lockMsg" role="alert"></p>
+</div>
+
+<div class="wrap hide" id="app">
+<div class="listView">
+<header>
+<div><p class="kicker">The Bando ATL · Job Fair Dec 8 &amp; 15</p><h1>Hiring Dashboard</h1></div>
+<div style="display:flex;gap:8px"><span class="sync" id="sync" role="status"></span><button class="btn" id="refresh">Refresh</button><button class="btn" id="logout">Lock</button></div>
+</header>
+
+<div class="stats" id="stats"></div>
+<div class="bar">
+<div class="tabs">
+<button class="tab on" data-v="all">Everyone</button>
+<button class="tab" data-v="rsvp">RSVP only</button>
+<button class="tab" data-v="in">Checked in</button>
+</div>
+<div style="flex:1;min-width:200px"><input type="search" id="q" placeholder="Search name, phone, role" aria-label="Search candidates"></div>
+</div>
+</div>
+
+<div class="grid">
+<div class="list listView" id="list" role="list"></div>
+<div class="panel" id="panel"><p class="empty">Pick a candidate to see their info, resume and scorecards.</p></div>
+</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<template id="scoreTpl">
+<form class="sf">
+<h3>New scorecard <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500">optional · Terry and Darius can each save one</span></h3>
+<div class="q"><p>Scored by</p><div class="seg"><label><input type="radio" name="interviewer" value="Terry">Terry</label><label><input type="radio" name="interviewer" value="Darius">Darius</label></div></div>
+<div class="q"><p>Role</p><div class="seg"><label><input type="radio" name="role" value="Crew Member" checked>Crew</label><label><input type="radio" name="role" value="Team Leader">Team Leader</label><label><input type="radio" name="role" value="Kitchen Director">Kitchen Dir.</label></div></div>
+<details class="notes">
+<summary>Interview questions &amp; notes</summary>
+<div class="crewQ">
+<div class="q"><p>1. Tell me about your last food service job. What did you do on a normal shift?</p><textarea name="c1"></textarea></div>
+<div class="q"><p>2. Can you work full-time, Wed–Sun, plus Tuesday prep?</p><textarea name="c2"></textarea></div>
+<div class="q"><p>3. How are you getting here every day, and how long does it take?</p><textarea name="c3"></textarea></div>
+<div class="q"><p>4. A customer says their order is wrong and they're upset. What do you do?</p><textarea name="c4"></textarea></div>
+<div class="q"><p>5. When can you start?</p><textarea name="c5"></textarea></div>
+</div>
+<div class="leadQ hide">
+<div class="q"><p>1. Tell me about the last team you led: where, your title, how many people.</p><textarea name="l1"></textarea></div>
+<div class="q"><p>2. A team member doesn't show up 30 minutes before a Friday rush. What do you do?</p><textarea name="l2"></textarea></div>
+<div class="q"><p>3. Tell me about a time you corrected someone who wasn't meeting the standard.</p><textarea name="l3"></textarea></div>
+<div class="q"><p>4. Have you opened and closed a store, done inventory counts or ordering?</p><textarea name="l4"></textarea></div>
+<div class="q"><p>5. ServSafe Manager certificate? If not, will you get it in 30 days?</p><textarea name="l5"></textarea></div>
+<div class="q"><p>6. Can you work full-time, Wed–Sun, plus Tuesday prep?</p><textarea name="l6"></textarea></div>
+<div class="q"><p>7. What pay are you looking for?</p><textarea name="l7"></textarea></div>
+</div>
+<div class="q"><p>Pay they asked for</p><input type="text" name="pay"></div>
+<div class="q"><p>Red flags</p><textarea name="flags"></textarea></div>
+<div class="q"><p>Best thing about them</p><textarea name="best"></textarea></div>
+<div class="q"><p>Next step &amp; who owns it</p><input type="text" name="next"></div>
+</details>
+<h3>Scores · 1 = poor, 5 = excellent</h3>
+<div class="scores"></div>
+<div class="srow" style="border:none;flex-direction:row;align-items:center"><span class="tot">0 / 25</span><span class="pill tag"></span></div>
+<div class="q"><p>Decision</p><div class="seg"><label><input type="radio" name="decision" value="Hire now">Hire now</label><label><input type="radio" name="decision" value="Callback">Callback</label><label><input type="radio" name="decision" value="Pass">Pass</label></div></div>
+<p class="msg sm" role="status"></p>
+<div class="savebar"><button class="btn gold" type="submit">Save scorecard</button><button class="btn cancel" type="button">Clear</button></div>
+</form>
+</template>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTqY2LNDvmlK393l1_flY2BpBdI9HaccocnU2wXdecvdMDuHhiPtZAzI7M7Ik-xxW-/exec';
+
+const AREAS = [
+  ['experience', 'Relevant experience', 'Crew: food service · Leaders: has run shifts, a store or a kitchen'],
+  ['availability', 'Availability', 'Full schedule, no conflicts'],
+  ['reliability', 'Reliability', 'Steady work history, easy commute'],
+  ['skills', 'Skills check', 'Fast, accurate, stays calm'],
+  ['attitude', 'Attitude & fit', 'Friendly, coachable, takes ownership'],
+  ['leadership', 'Leadership', 'Clear, specific answers on people and problems']
+];
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+let KEY = store.get('bandoKey') || '', RAW = null, DATA = [], VIEW = 'all', CUR = null, LOADING = null;
+const PENDING = [];            // scorecards saved locally, still sending to Google
+const FILES = new Map();       // resume cache: file id -> Promise<{url,type,name}>
+const isPhone = () => matchMedia('(max-width:860px)').matches;
+
+function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove('on'), 2200); }
+function sync(t) { $('#sync').textContent = t; }
+
+async function api(params) {
+  const r = await fetch(API_URL + '?' + new URLSearchParams({ ...params, key: KEY }));
+  return r.json();
+}
+
+// Show saved data instantly, then refresh from Google in the background.
+async function load(quiet) {
+  if (LOADING) return LOADING;
+  if (!quiet) sync('Updating…');
+  LOADING = (async () => {
+    try {
+      const d = await api({ action: 'list' });
+      if (!d.ok) throw new Error(d.error || 'failed');
+      RAW = d; store.set('bandoData', JSON.stringify(d));
+      apply();
+      sync('Up to date ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+      return true;
+    } catch (e) { sync('Offline. Showing last saved data'); throw e; }
+    finally { LOADING = null; }
+  })();
+  return LOADING;
+}
+function apply() {
+  if (!RAW) return;
+  const scores = RAW.scores.concat(PENDING.map(p => p.row));
+  DATA = build({ ...RAW, scores });
+  if (CUR) CUR = DATA.find(x => x.id === CUR.id) || null;
+  render();
+  if (CUR) refreshScores(CUR);
+}
+
+const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+
+function build(d) {
+  const people = [], byR = {};
+  for (const r of d.rsvp) { const p = { id: r['ID'], name: (r['First name'] + ' ' + r['Last name']).trim(), phone: r['Phone'], email: r['Email'], role: r['Position'], fair: r['Job fair RSVP'], when: r['Submitted'], rsvp: r, intake: null }; byR[p.id] = p; people.push(p); }
+  for (const i of d.intake) {
+    const linked = i['Linked RSVP'] && byR[i['Linked RSVP']];
+    if (linked) { linked.intake = i; linked.checkin = i['ID']; continue; }
+    people.push({ id: i['ID'], checkin: i['ID'], name: i['Full name'], phone: i['Phone'], email: i['Email'], role: i['Roles'], when: i['Submitted'], rsvp: null, intake: i });
+  }
+  for (const p of people) {
+    const keys = [p.id, p.checkin].filter(Boolean);
+    p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
+  }
+  people.sort((a, b) => new Date(b.when) - new Date(a.when));
+  return people;
+}
+
+const decisionPill = s => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[s['Decision']] || 'p-cb');
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : !!p.intake))
+    .filter(p => !q || [p.name, p.phone, p.role, p.email, p.id, p.checkin].join(' ').toLowerCase().includes(q));
+  const st = $('#stats'); st.textContent = '';
+  const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
+  n(DATA.length, 'Total'); n(DATA.filter(p => p.rsvp).length, 'RSVPs'); n(DATA.filter(p => p.intake).length, 'Checked in');
+  n(DATA.filter(p => p.scores.some(s => s['Decision'] === 'Hire now')).length, 'Hire now');
+  const box = $('#list'); box.textContent = '';
+  if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one here yet.' : 'Loading…')); return; }
+  for (const p of list) {
+    const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
+    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair)].filter(Boolean).join(' · ')));
+    const last = p.scores[p.scores.length - 1];
+    const pill = last ? el('span', decisionPill(last), last['Decision'])
+      : el('span', 'pill ' + (p.intake ? 'p-in' : 'p-rsvp'), p.intake ? 'Checked in' : 'RSVP');
+    b.append(left, pill);
+    b.addEventListener('click', () => open(p));
+    box.append(b);
+  }
+}
+
+function open(p) {
+  CUR = p; render(); detail(p);
+  if (isPhone()) {
+    if (!document.body.classList.contains('detail')) history.pushState({ d: 1 }, '');
+    document.body.classList.add('detail'); window.scrollTo(0, 0);
+  }
+}
+function closeDetail() { document.body.classList.remove('detail'); CUR = null; render(); }
+addEventListener('popstate', () => { if (document.body.classList.contains('detail')) closeDetail(); });
+
+function dl(pairs) {
+  const d = el('dl');
+  for (const [k, v] of pairs) { if (v === '' || v == null) continue; d.append(el('dt', null, k), el('dd', null, String(v))); }
+  return d;
+}
+
+function getFile(fid) {
+  if (!FILES.has(fid)) {
+    const pr = api({ action: 'file', id: fid }).then(f => {
+      if (!f.ok) throw 0;
+      const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+      return { url: URL.createObjectURL(new Blob([bin], { type: f.type })), type: f.type, name: f.name };
+    });
+    pr.catch(() => FILES.delete(fid));
+    FILES.set(fid, pr);
+  }
+  return FILES.get(fid);
+}
+
+function detail(p) {
+  const pn = $('#panel'); pn.textContent = '';
+  const back = el('div', 'back'); const bb = el('button', 'btn', '← All'); bb.type = 'button';
+  bb.addEventListener('click', () => history.back()); back.append(bb, el('b', null, p.name)); pn.append(back);
+
+  const top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start';
+  const t = el('div'); t.append(el('p', 'kicker', p.checkin ? 'Checked in · ' + p.checkin : 'RSVP · ' + p.id), el('h2', null, p.name));
+  const add = el('button', 'btn gold', 'Score them ↓'); add.type = 'button';
+  top.append(t, add); pn.append(top);
+  pn.append(dl([['Phone', p.phone], ['Email', p.email], ['Role', p.role]]));
+
+  // Resume loads by itself as soon as the candidate is opened.
+  const files = [...new Set([p.intake && p.intake['Resume file'], p.rsvp && p.rsvp['Resume file']].filter(Boolean))];
+  pn.append(el('h3', null, 'Resume'));
+  if (!files.length) pn.append(el('p', 'msg', 'No resume on file.'));
+  for (const fid of files) {
+    const holder = el('div', 'resume'); holder.append(el('p', 'msg', 'Loading resume…')); pn.append(holder);
+    const show = () => getFile(fid).then(f => {
+      holder.textContent = '';
+      if (f.type.startsWith('image/')) { const a = el('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; const im = el('img'); im.src = f.url; im.alt = 'Resume of ' + p.name; a.append(im); holder.append(a); }
+      else { const a = el('a', 'btn', 'Open ' + f.name); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; holder.append(a); }
+    }).catch(() => { holder.textContent = ''; const b = el('button', 'btn', 'Resume did not load. Tap to retry'); b.type = 'button'; b.addEventListener('click', () => { holder.textContent = 'Loading resume…'; show(); }); holder.append(b); });
+    show();
+  }
+
+  if (p.intake) {
+    const i = p.intake;
+    pn.append(el('h3', null, 'Job fair intake form'));
+    pn.append(dl([['Checked in', fmtDate(i['Submitted'])], ['Roles', i['Roles']], ['Full-time on schedule', i['Full-time on schedule']], ["Can't work", i['Cannot work']],
+      ['Working elsewhere', i['Working elsewhere now']], ['Transport', i['Transport']], ['Commute', i['Commute']], ['18+', i['18 or older']], ['Allowed to work in US', i['Allowed to work in US']],
+      ['Years food service', i['Years food service']], ['Years leading', i['Years leading']], ['ServSafe', i['ServSafe']], ['Most recent job', i['Most recent job']],
+      ['Job before that', i['Job before that']], ['Pay wanted', i['Pay wanted']], ['Earliest start', i['Earliest start']], ['Heard about us', i['Heard about us']]]));
+  } else pn.append(el('p', 'msg', 'Not checked in at the job fair yet. Their intake form shows here once they scan the QR code.'));
+  if (p.rsvp) { pn.append(el('h3', null, 'Careers page application')); pn.append(dl([['Applied', fmtDate(p.rsvp['Submitted'])], ['Position', p.rsvp['Position']], ['Availability', p.rsvp['Availability']], ['Job fair RSVP', p.rsvp['Job fair RSVP']], ['Message', p.rsvp['Message']]])); }
+
+  const scoresBox = el('div'); scoresBox.id = 'scoresBox'; pn.append(scoresBox);
+  refreshScores(p);
+  const slot = el('div'); pn.append(slot); scoreForm(slot, p);
+  add.addEventListener('click', () => slot.scrollIntoView({ behavior: 'smooth' }));
+}
+
+// Redraw only the saved-scorecards list, so a background refresh never wipes a form being filled in.
+function refreshScores(p) {
+  const box = document.getElementById('scoresBox'); if (!box) return;
+  box.textContent = '';
+  box.append(el('h3', null, 'Scorecards (' + p.scores.length + ')'));
+  if (!p.scores.length) box.append(el('p', 'msg', 'No scorecards saved yet.'));
+  for (const s of p.scores) {
+    const pend = PENDING.find(x => x.row === s);
+    const c = el('div', 'sc' + (pend ? (pend.failed ? ' failed' : ' pending') : '')); const tp = el('div', 'top');
+    tp.append(el('b', null, s['Interviewer'] + ' · ' + s['Role']), el('span', decisionPill(s), s['Decision'] + ' · ' + s['Total'] + '/' + s['Out of']));
+    c.append(tp);
+    if (pend) {
+      if (pend.failed) { const r = el('button', 'btn', 'Not saved yet. Tap to retry'); r.type = 'button'; r.addEventListener('click', () => send(pend)); c.append(r); }
+      else c.append(el('p', 'msg', 'Saving to Google…'));
+    }
+    c.append(dl([['Experience', s['Experience']], ['Availability', s['Availability']], ['Reliability', s['Reliability']], ['Skills check', s['Skills check']], ['Attitude & fit', s['Attitude & fit']], ['Leadership', s['Leadership']],
+      ['Pay asked', s['Pay asked']], ['Red flags', s['Red flags']], ['Best thing', s['Best thing']], ['Next step', s['Next step']]]));
+    const notes = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'].filter(k => s[k]);
+    if (notes.length) { const d = el('details'); d.append(el('summary', null, 'Interview notes')); d.append(dl(notes.map(k => [k, s[k]]))); c.append(d); }
+    box.append(c);
+  }
+}
+
+function scoreForm(slot, p) {
+  const f = $('#scoreTpl').content.firstElementChild.cloneNode(true); slot.append(f);
+  const E = n => f.elements[n];
+  const sc = f.querySelector('.scores');
+  for (const [k, t, d] of AREAS) {
+    const r = el('div', 'srow'); r.dataset.k = k;
+    const tx = el('div'); tx.append(el('b', null, t), el('small', null, d));
+    const seg = el('div', 'seg dots');
+    for (let n = 1; n <= 5; n++) { const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = k; i.value = n; l.append(i, document.createTextNode(n)); seg.append(l); }
+    r.append(tx, seg); sc.append(r);
+  }
+  const setRole = () => { if (/Team Leader|Store Manager/.test(p.role || '')) E('role').value = 'Team Leader'; if (/Kitchen Director/.test(p.role || '')) E('role').value = 'Kitchen Director'; };
+  const setWho = () => { const w = store.get('bandoWho'); if (w) E('interviewer').value = w; };
+  setRole(); setWho();
+  const lead = () => E('role').value !== 'Crew Member';
+  const upd = () => {
+    const L = lead();
+    f.querySelector('.crewQ').classList.toggle('hide', L); f.querySelector('.leadQ').classList.toggle('hide', !L);
+    f.querySelector('.srow[data-k="leadership"]').classList.toggle('hide', !L);
+    const keys = AREAS.map(a => a[0]).filter(k => L || k !== 'leadership');
+    const tot = keys.reduce((s, k) => s + Number(E(k).value || 0), 0), out = keys.length * 5, pass = L ? 24 : 18;
+    f.querySelector('.tot').textContent = tot + ' / ' + out;
+    const tag = f.querySelector('.tag'); const all = keys.every(k => E(k).value);
+    tag.textContent = all ? (tot >= pass ? 'Hire-now range' : 'Below ' + pass) : '';
+    tag.className = 'pill tag ' + (all ? (tot >= pass ? 'p-hire' : 'p-pass') : '');
+  };
+  f.addEventListener('change', e => { if (e.target.name === 'interviewer') store.set('bandoWho', e.target.value); upd(); });
+  upd();
+  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); f.querySelector('.sm').textContent = ''; });
+  f.addEventListener('submit', ev => {
+    ev.preventDefault(); const m = f.querySelector('.sm');
+    if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
+    const L = lead(), keys = AREAS.map(a => a[0]).filter(k => L || k !== 'leadership');
+    if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line.'; return; }
+    if (!E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
+    const px = L ? 'l' : 'c';
+    const a = { id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
+      pay: E('pay').value, flags: E('flags').value, best: E('best').value, next: E('next').value };
+    for (let n = 1; n <= 7; n++) a['q' + n] = E(px + n) ? E(px + n).value : '';
+    for (const k of keys) a[k] = E(k).value;
+    const tot = keys.reduce((s, k) => s + Number(a[k]), 0);
+    // Show it right away; send to Google in the background.
+    const row = { 'Candidate ID': a.id, 'Submitted': new Date().toISOString(), 'Interviewer': a.interviewer, 'Candidate name': a.name, 'Role': a.role,
+      'Q1': a.q1, 'Q2': a.q2, 'Q3': a.q3, 'Q4': a.q4, 'Q5': a.q5, 'Q6': a.q6, 'Q7': a.q7,
+      'Experience': a.experience, 'Availability': a.availability, 'Reliability': a.reliability, 'Skills check': a.skills, 'Attitude & fit': a.attitude, 'Leadership': a.leadership || '',
+      'Total': tot, 'Out of': keys.length * 5, 'Decision': a.decision, 'Pay asked': a.pay, 'Red flags': a.flags, 'Best thing': a.best, 'Next step': a.next };
+    const job = { row, answers: a, failed: false };
+    PENDING.push(job);
+    f.reset(); setRole(); setWho(); upd(); f.querySelector('details').open = false; m.textContent = '';
+    apply();
+    document.getElementById('scoresBox').scrollIntoView({ behavior: 'smooth' });
+    toast('Scorecard saved');
+    send(job);
+  });
+}
+
+async function send(job) {
+  job.failed = false; if (CUR) refreshScores(CUR);
+  try {
+    const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'score', key: KEY, answers: job.answers }) })).json();
+    if (!r.ok) throw new Error(r.error);
+    PENDING.splice(PENDING.indexOf(job), 1);
+    RAW.scores.push(job.row); store.set('bandoData', JSON.stringify(RAW));
+    apply();
+  } catch (e) {
+    job.failed = true; apply(); toast('A scorecard did not reach Google. Tap retry on it.');
+  }
+}
+addEventListener('beforeunload', e => { if (PENDING.length) { e.preventDefault(); e.returnValue = ''; } });
+
+async function unlock(k) {
+  KEY = k;
+  const cached = store.get('bandoData');
+  if (cached) {
+    try { RAW = JSON.parse(cached); } catch (e) { RAW = null; }
+    if (RAW) { $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); apply(); load().catch(() => {}); return; }
+  }
+  $('#lockMsg').textContent = 'Opening...';
+  try { await load(); store.set('bandoKey', k); $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); }
+  catch (e) { $('#lockMsg').textContent = 'Wrong passcode or no connection.'; KEY = ''; }
+}
+$('#lockForm').addEventListener('submit', e => { e.preventDefault(); unlock($('#pass').value.trim()); });
+$('#logout').addEventListener('click', () => { ['bandoKey', 'bandoData'].forEach(store.del); location.reload(); });
+$('#refresh').addEventListener('click', () => load().catch(() => toast('Could not reach Google. Check the connection.')));
+$('#q').addEventListener('input', render);
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); VIEW = b.dataset.v; render(); }));
+// Quietly pick up new check-ins every 30 seconds while the page is open.
+setInterval(() => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); }, 30000);
+document.addEventListener('visibilitychange', () => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); });
+if (KEY) unlock(KEY);
+</script>
+</body>
+</html>
