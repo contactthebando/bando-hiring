@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0B0B0B">
 <title>Bando Hiring Dashboard</title>
-<link rel="preconnect" href="https://script.google.com">
-<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://yulvvnztnnywysevvwio.supabase.co">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0B0B0B;--card:#161616;--card2:#1D1D1D;--line:#2E2E2E;--gold:#E8B931;--red:#D7263D;--green:#2FA35A;--ink:#F2EFE8;--muted:#BDB8AE}
@@ -179,7 +179,10 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 </template>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbwTqY2LNDvmlK393l1_flY2BpBdI9HaccocnU2wXdecvdMDuHhiPtZAzI7M7Ik-xxW-/exec';
+const SB_URL = 'https://yulvvnztnnywysevvwio.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1bHZ2bnp0bm55d3lzZXZ2d2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTA4NDEsImV4cCI6MjExMTg4Njg0MX0.GjxVGY_XvvaFztAZucFHitLpnyUOQYjEfMapwLWVRcM';
+const STAFF_EMAIL = 'contact@thebandoatl.com';
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 const AREAS = [
   ['experience', 'Relevant experience', 'Crew: food service · Leaders: has run shifts, a store or a kitchen'],
@@ -196,35 +199,63 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-let KEY = store.get('bandoKey') || '', RAW = null, DATA = [], VIEW = 'all', CUR = null, LOADING = null;
-const PENDING = [];            // scorecards saved locally, still sending to Google
+let KEY = '', RAW = null, DATA = [], VIEW = 'all', CUR = null, LOADING = null;
+const PENDING = [];            // scorecards shown on screen, still saving
 const FILES = new Map();       // resume cache: file id -> Promise<{url,type,name}>
 const isPhone = () => matchMedia('(max-width:860px)').matches;
 
 function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove('on'), 2200); }
 function sync(t) { $('#sync').textContent = t; }
 
-async function api(params) {
-  const r = await fetch(API_URL + '?' + new URLSearchParams({ ...params, key: KEY }));
-  return r.json();
-}
+// Turn database rows into the shape the screens use.
+const mapR = r => ({ 'ID': r.id, 'Submitted': r.created_at, 'First name': r.first_name || '', 'Last name': r.last_name || '', 'Email': r.email, 'Phone': r.phone,
+  'Position': r.position, 'Availability': r.availability, 'Job fair RSVP': r.jobfair, 'Message': r.message, 'Resume file': r.resume_path });
+const mapI = r => ({ 'ID': r.id, 'Submitted': r.created_at, 'Full name': r.name, 'Phone': r.phone, 'Email': r.email, 'Heard about us': r.heard, 'Roles': r.roles,
+  'Full-time on schedule': r.fulltime, 'Cannot work': r.cantwork, 'Working elsewhere now': r.elsewhere, 'Transport': r.transport, 'Commute': r.commute,
+  '18 or older': r.adult, 'Allowed to work in US': r.authorized, 'Years food service': r.years_food, 'Years leading': r.years_lead, 'ServSafe': r.servsafe,
+  'Most recent job': r.job1, 'Job before that': r.job2, 'Pay wanted': r.pay, 'Earliest start': r.start, 'Confirmed true': r.confirm, 'Resume file': r.resume_path, 'Linked RSVP': r.linked_rsvp });
+const mapS = r => ({ _id: r.id, client_id: r.client_id, 'Candidate ID': r.candidate_id, 'Submitted': r.created_at, 'Interviewer': r.interviewer, 'Candidate name': r.candidate_name, 'Role': r.role,
+  'Q1': r.q1, 'Q2': r.q2, 'Q3': r.q3, 'Q4': r.q4, 'Q5': r.q5, 'Q6': r.q6, 'Q7': r.q7, 'Experience': r.experience, 'Availability': r.availability, 'Reliability': r.reliability,
+  'Skills check': r.skills, 'Attitude & fit': r.attitude, 'Leadership': r.leadership, 'Total': r.total, 'Out of': r.out_of, 'Decision': r.decision,
+  'Pay asked': r.pay, 'Red flags': r.flags, 'Best thing': r.best, 'Next step': r.next_step });
 
-// Show saved data instantly, then refresh from Google in the background.
+// Show saved data instantly, then refresh from the database.
 async function load(quiet) {
   if (LOADING) return LOADING;
   if (!quiet) sync('Updating…');
   LOADING = (async () => {
     try {
-      const d = await api({ action: 'list' });
-      if (!d.ok) throw new Error(d.error || 'failed');
-      RAW = d; store.set('bandoData', JSON.stringify(d));
-      apply();
-      sync('Up to date ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+      const [r, i, sc] = await Promise.all([
+        sb.from('rsvp').select('*').order('created_at'),
+        sb.from('intake').select('*').order('created_at'),
+        sb.from('scores').select('*').order('created_at')
+      ]);
+      for (const x of [r, i, sc]) if (x.error) throw x.error;
+      RAW = { rsvp: r.data.map(mapR), intake: i.data.map(mapI), scores: sc.data.map(mapS) };
+      store.set('bandoDataSB', JSON.stringify(RAW));
+      apply(); live('Live');
       return true;
     } catch (e) { sync('Offline. Showing last saved data'); throw e; }
     finally { LOADING = null; }
   })();
   return LOADING;
+}
+function live(t) { sync(t === 'Live' ? '● Live' : t); }
+
+// New check-ins, applications and scorecards arrive the moment they're saved.
+let CHANNEL = null;
+function subscribe() {
+  if (CHANNEL) return;
+  const add = (list, row, key) => { const at = RAW[list].findIndex(x => x[key] === row[key]); if (at >= 0) RAW[list][at] = row; else RAW[list].push(row); };
+  CHANNEL = sb.channel('hiring')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'intake' }, p => { if (!RAW) return; add('intake', mapI(p.new), 'ID'); store.set('bandoDataSB', JSON.stringify(RAW)); apply(); toast('New check-in: ' + (p.new.name || p.new.id)); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rsvp' }, p => { if (!RAW) return; add('rsvp', mapR(p.new), 'ID'); store.set('bandoDataSB', JSON.stringify(RAW)); apply(); toast('New application: ' + ((p.new.first_name || '') + ' ' + (p.new.last_name || '')).trim()); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'scores' }, p => {
+      if (!RAW) return; const row = mapS(p.new);
+      const pend = PENDING.find(j => j.answers.client_id === row.client_id); if (pend) PENDING.splice(PENDING.indexOf(pend), 1);
+      add('scores', row, '_id'); store.set('bandoDataSB', JSON.stringify(RAW)); apply();
+    })
+    .subscribe(st => { if (st === 'SUBSCRIBED') { live('Live'); load(true).catch(() => {}); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') sync('Reconnecting…'); });
 }
 function apply() {
   if (!RAW) return;
@@ -293,17 +324,19 @@ function dl(pairs) {
   return d;
 }
 
-function getFile(fid) {
-  if (!FILES.has(fid)) {
-    const pr = api({ action: 'file', id: fid }).then(f => {
-      if (!f.ok) throw 0;
-      const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
-      return { url: URL.createObjectURL(new Blob([bin], { type: f.type })), type: f.type, name: f.name };
-    });
-    pr.catch(() => FILES.delete(fid));
-    FILES.set(fid, pr);
+function getFile(path) {
+  if (!FILES.has(path)) {
+    const pr = (async () => {
+      const { data, error } = await sb.storage.from('resumes').createSignedUrl(path, 3600);
+      if (error) throw error;
+      const type = /\.pdf$/i.test(path) ? 'application/pdf' : /\.docx?$/i.test(path) ? 'application/msword' : 'image/jpeg';
+      if (type.startsWith('image/')) await new Promise((res, rej) => { const im = new Image(); im.onload = res; im.onerror = rej; im.src = data.signedUrl; });
+      return { url: data.signedUrl, type, name: path.split('/').pop() };
+    })();
+    pr.catch(() => FILES.delete(path));
+    FILES.set(path, pr);
   }
-  return FILES.get(fid);
+  return FILES.get(path);
 }
 
 function detail(p) {
@@ -360,7 +393,7 @@ function refreshScores(p) {
     c.append(tp);
     if (pend) {
       if (pend.failed) { const r = el('button', 'btn', 'Not saved yet. Tap to retry'); r.type = 'button'; r.addEventListener('click', () => send(pend)); c.append(r); }
-      else c.append(el('p', 'msg', 'Saving to Google…'));
+      else c.append(el('p', 'msg', 'Saving…'));
     }
     c.append(dl([['Experience', s['Experience']], ['Availability', s['Availability']], ['Reliability', s['Reliability']], ['Skills check', s['Skills check']], ['Attitude & fit', s['Attitude & fit']], ['Leadership', s['Leadership']],
       ['Pay asked', s['Pay asked']], ['Red flags', s['Red flags']], ['Best thing', s['Best thing']], ['Next step', s['Next step']]]));
@@ -406,13 +439,13 @@ function scoreForm(slot, p) {
     if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line.'; return; }
     if (!E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
     const px = L ? 'l' : 'c';
-    const a = { id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
+    const a = { client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()), id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
       pay: E('pay').value, flags: E('flags').value, best: E('best').value, next: E('next').value };
     for (let n = 1; n <= 7; n++) a['q' + n] = E(px + n) ? E(px + n).value : '';
     for (const k of keys) a[k] = E(k).value;
     const tot = keys.reduce((s, k) => s + Number(a[k]), 0);
     // Show it right away; send to Google in the background.
-    const row = { 'Candidate ID': a.id, 'Submitted': new Date().toISOString(), 'Interviewer': a.interviewer, 'Candidate name': a.name, 'Role': a.role,
+    const row = { client_id: a.client_id, 'Candidate ID': a.id, 'Submitted': new Date().toISOString(), 'Interviewer': a.interviewer, 'Candidate name': a.name, 'Role': a.role,
       'Q1': a.q1, 'Q2': a.q2, 'Q3': a.q3, 'Q4': a.q4, 'Q5': a.q5, 'Q6': a.q6, 'Q7': a.q7,
       'Experience': a.experience, 'Availability': a.availability, 'Reliability': a.reliability, 'Skills check': a.skills, 'Attitude & fit': a.attitude, 'Leadership': a.leadership || '',
       'Total': tot, 'Out of': keys.length * 5, 'Decision': a.decision, 'Pay asked': a.pay, 'Red flags': a.flags, 'Best thing': a.best, 'Next step': a.next };
@@ -428,38 +461,48 @@ function scoreForm(slot, p) {
 
 async function send(job) {
   job.failed = false; if (CUR) refreshScores(CUR);
-  try {
-    const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ type: 'score', key: KEY, answers: job.answers }) })).json();
-    if (!r.ok) throw new Error(r.error);
-    PENDING.splice(PENDING.indexOf(job), 1);
-    RAW.scores.push(job.row); store.set('bandoData', JSON.stringify(RAW));
-    apply();
-  } catch (e) {
-    job.failed = true; apply(); toast('A scorecard did not reach Google. Tap retry on it.');
+  const a = job.answers, n = v => (v === '' || v == null ? null : Number(v));
+  const rec = { client_id: a.client_id, candidate_id: a.id, interviewer: a.interviewer, candidate_name: a.name, role: a.role,
+    q1: a.q1, q2: a.q2, q3: a.q3, q4: a.q4, q5: a.q5, q6: a.q6, q7: a.q7,
+    experience: n(a.experience), availability: n(a.availability), reliability: n(a.reliability), skills: n(a.skills), attitude: n(a.attitude), leadership: n(a.leadership),
+    total: job.row['Total'], out_of: job.row['Out of'], decision: a.decision, pay: a.pay, flags: a.flags, best: a.best, next_step: a.next };
+  for (let tryN = 0; tryN < 3; tryN++) {
+    const { error } = await sb.from('scores').insert(rec);
+    if (!error || error.code === '23505') {          // 23505 = already saved on an earlier try
+      const i = PENDING.indexOf(job); if (i >= 0) PENDING.splice(i, 1);
+      if (!RAW.scores.some(s => s.client_id === a.client_id)) RAW.scores.push(job.row);
+      store.set('bandoDataSB', JSON.stringify(RAW)); apply(); return;
+    }
+    await new Promise(r => setTimeout(r, 700 * (tryN + 1)));
   }
+  job.failed = true; apply(); toast('A scorecard did not save. Tap retry on it.');
 }
 addEventListener('beforeunload', e => { if (PENDING.length) { e.preventDefault(); e.returnValue = ''; } });
 
-async function unlock(k) {
-  KEY = k;
-  const cached = store.get('bandoData');
-  if (cached) {
-    try { RAW = JSON.parse(cached); } catch (e) { RAW = null; }
-    if (RAW) { $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); apply(); load().catch(() => {}); return; }
-  }
+function showApp() { $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); }
+async function start() {
+  KEY = 'staff';
+  const cached = store.get('bandoDataSB');
+  if (cached) { try { RAW = JSON.parse(cached); } catch (e) { RAW = null; } }
+  showApp(); if (RAW) apply();
+  subscribe();
+  await load().catch(() => {});
+}
+async function unlock(pass) {
   $('#lockMsg').textContent = 'Opening...';
-  try { await load(); store.set('bandoKey', k); $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); }
-  catch (e) { $('#lockMsg').textContent = 'Wrong passcode or no connection.'; KEY = ''; }
+  const { error } = await sb.auth.signInWithPassword({ email: STAFF_EMAIL, password: pass });
+  if (error) { $('#lockMsg').textContent = /fetch|network/i.test(error.message) ? 'No connection. Try again.' : 'Wrong passcode.'; return; }
+  $('#lockMsg').textContent = ''; start();
 }
 $('#lockForm').addEventListener('submit', e => { e.preventDefault(); unlock($('#pass').value.trim()); });
-$('#logout').addEventListener('click', () => { ['bandoKey', 'bandoData'].forEach(store.del); location.reload(); });
-$('#refresh').addEventListener('click', () => load().catch(() => toast('Could not reach Google. Check the connection.')));
+$('#logout').addEventListener('click', async () => { ['bandoKey', 'bandoDataSB'].forEach(store.del); await sb.auth.signOut().catch(() => {}); location.reload(); });
+$('#refresh').addEventListener('click', () => load().catch(() => toast('Could not connect. Check the connection.')));
 $('#q').addEventListener('input', render);
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); VIEW = b.dataset.v; render(); }));
-// Quietly pick up new check-ins every 8 seconds while the page is open.
-setInterval(() => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); }, 8000);
+// Backup check every 20 seconds in case the live connection drops.
+setInterval(() => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); }, 20000);
 document.addEventListener('visibilitychange', () => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); });
-if (KEY) unlock(KEY);
+sb.auth.getSession().then(({ data }) => { if (data.session) start(); });
 </script>
 </body>
 </html>
