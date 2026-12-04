@@ -128,6 +128,8 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 <button class="tab on" data-v="all">Everyone</button>
 <button class="tab" data-v="rsvp">RSVP only</button>
 <button class="tab" data-v="in">Checked in</button>
+<button class="tab" data-v="d8">Dec 8</button>
+<button class="tab" data-v="d15">Dec 15</button>
 </div>
 <div style="flex:1;min-width:200px"><input type="search" id="q" placeholder="Search name, phone, role" aria-label="Search candidates"></div>
 </div>
@@ -270,14 +272,35 @@ const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleS
 
 function build(d) {
   const people = [], byR = {};
-  for (const r of d.rsvp) { const p = { id: r['ID'], name: (r['First name'] + ' ' + r['Last name']).trim(), phone: r['Phone'], email: r['Email'], role: r['Position'], fair: r['Job fair RSVP'], when: r['Submitted'], rsvp: r, intake: null }; byR[p.id] = p; people.push(p); }
+  // Same person submitting more than once (matched by phone, email or name) shows as one card.
+// Their latest submission wins; every role they picked is kept.
+const byKey = {};
+const keysOf = r => {
+const ph = String(r['Phone'] || '').replace(/\D/g, '').slice(-10);
+const em = String(r['Email'] || '').trim().toLowerCase();
+const nm = ((r['First name'] || '') + ' ' + (r['Last name'] || '')).trim().toLowerCase().replace(/\s+/g, ' ');
+return [ph.length === 10 && 'p:' + ph, em && 'e:' + em, nm && 'n:' + nm].filter(Boolean);
+};
+for (const r of d.rsvp) {
+const keys = keysOf(r);
+let p = keys.map(k => byKey[k]).find(Boolean);
+if (!p) { p = { id: r['ID'], ids: [], subs: 0, roles: [], intake: null }; people.push(p); }
+p.ids.push(r['ID']); p.subs++;
+if (r['Position'] && !p.roles.includes(r['Position'])) p.roles.push(r['Position']);
+p.role = p.roles.join(' / ');
+p.rsvp = r; p.when = r['Submitted']; p.fair = r['Job fair RSVP'];
+p.name = (r['First name'] + ' ' + r['Last name']).trim() || p.name;
+p.phone = r['Phone'] || p.phone; p.email = r['Email'] || p.email;
+byR[r['ID']] = p;
+for (const k of keys) byKey[k] = p;
+}
   for (const i of d.intake) {
     const linked = i['Linked RSVP'] && byR[i['Linked RSVP']];
     if (linked) { linked.intake = i; linked.checkin = i['ID']; continue; }
     people.push({ id: i['ID'], checkin: i['ID'], name: i['Full name'], phone: i['Phone'], email: i['Email'], role: i['Roles'], when: i['Submitted'], rsvp: null, intake: i });
   }
   for (const p of people) {
-    const keys = [p.id, p.checkin].filter(Boolean);
+    const keys = [...(p.ids || [p.id]), p.checkin].filter(Boolean);
     p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
   }
   people.sort((a, b) => new Date(b.when) - new Date(a.when));
@@ -288,7 +311,7 @@ const decisionPill = s => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[
 
 function render() {
   const q = $('#q').value.trim().toLowerCase();
-  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : !!p.intake))
+  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') : /Dec 15/.test(p.fair || '')))
     .filter(p => !q || [p.name, p.phone, p.role, p.email, p.id, p.checkin].join(' ').toLowerCase().includes(q));
   const st = $('#stats'); st.textContent = '';
   const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
@@ -298,7 +321,7 @@ function render() {
   if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one here yet.' : 'Loading…')); return; }
   for (const p of list) {
     const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
-    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair)].filter(Boolean).join(' · ')));
+    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair), p.subs > 1 && ('sent ' + p.subs + 'x')].filter(Boolean).join(' · ')));
     const last = p.scores[p.scores.length - 1];
     const pill = last ? el('span', decisionPill(last), last['Decision'])
       : el('span', 'pill ' + (p.intake ? 'p-in' : 'p-rsvp'), p.intake ? 'Checked in' : 'RSVP');
