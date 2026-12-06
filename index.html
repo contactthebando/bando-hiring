@@ -227,7 +227,7 @@ const mapR = r => ({ 'ID': r.id, 'Submitted': r.created_at, 'First name': r.firs
 const mapI = r => ({ 'ID': r.id, 'Submitted': r.created_at, 'Full name': r.name, 'Phone': r.phone, 'Email': r.email, 'Heard about us': r.heard, 'Roles': r.roles,
   'Full-time on schedule': r.fulltime, 'Cannot work': r.cantwork, 'Working elsewhere now': r.elsewhere, 'Transport': r.transport, 'Commute': r.commute,
   '18 or older': r.adult, 'Allowed to work in US': r.authorized, 'Years food service': r.years_food, 'Years leading': r.years_lead, 'ServSafe': r.servsafe,
-  'Most recent job': r.job1, 'Job before that': r.job2, 'Pay wanted': r.pay, 'Earliest start': r.start, 'Confirmed true': r.confirm, 'Resume file': r.resume_path, 'Linked RSVP': r.linked_rsvp });
+  'Most recent job': r.job1, 'Job before that': r.job2, 'Pay wanted': r.pay, 'Earliest start': r.start, 'Confirmed true': r.confirm, 'Resume file': r.resume_path, 'Linked RSVP': r.linked_rsvp, 'Film consent': r.film_consent, 'Film signature': r.film_signature, 'Film signed at': r.film_signed_at });
 const mapS = r => ({ _id: r.id, client_id: r.client_id, 'Candidate ID': r.candidate_id, 'Submitted': r.created_at, 'Interviewer': r.interviewer, 'Candidate name': r.candidate_name, 'Role': r.role,
   'Q1': r.q1, 'Q2': r.q2, 'Q3': r.q3, 'Q4': r.q4, 'Q5': r.q5, 'Q6': r.q6, 'Q7': r.q7, 'Experience': r.experience, 'Availability': r.availability, 'Reliability': r.reliability,
   'Skills check': r.skills, 'Attitude & fit': r.attitude, 'Leadership': r.leadership, 'Total': r.total, 'Out of': r.out_of, 'Decision': r.decision,
@@ -469,7 +469,8 @@ function detail(p) {
     pn.append(dl([['Checked in', fmtDate(i['Submitted'])], ['Roles', i['Roles']], ['Full-time on schedule', i['Full-time on schedule']], ["Can't work", i['Cannot work']],
       ['Working elsewhere', i['Working elsewhere now']], ['Transport', i['Transport']], ['Commute', i['Commute']], ['18+', i['18 or older']], ['Allowed to work in US', i['Allowed to work in US']],
       ['Years food service', i['Years food service']], ['Years leading', i['Years leading']], ['ServSafe', i['ServSafe']], ['Most recent job', i['Most recent job']],
-      ['Job before that', i['Job before that']], ['Pay wanted', i['Pay wanted']], ['Earliest start', i['Earliest start']], ['Heard about us', i['Heard about us']]]));
+      ['Job before that', i['Job before that']], ['Pay wanted', i['Pay wanted']], ['Earliest start', i['Earliest start']], ['Heard about us', i['Heard about us']],
+      ['Filming release', i['Film consent'] === 'Yes' ? 'Signed by ' + (i['Film signature'] || '?') + (i['Film signed at'] ? ' on ' + fmtDate(i['Film signed at']) : '') : 'Not signed']]));
   } else pn.append(el('p', 'msg', 'Not checked in at the job fair yet. Their intake form shows here once they scan the QR code.'));
   if (p.rsvp) { pn.append(el('h3', null, 'Careers page application')); pn.append(dl([['Applied', fmtDate(p.rsvp['Submitted'])], ['Position', p.rsvp['Position']], ['Availability', p.rsvp['Availability']], ['Job fair RSVP', p.rsvp['Job fair RSVP']], ['Message', p.rsvp['Message']]])); }
 
