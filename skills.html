@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0B0B">
+<title>Bando Skills Check</title>
+<link rel="preconnect" href="https://yulvvnztnnywysevvwio.supabase.co">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0B;--card:#161616;--card2:#1D1D1D;--line:#2E2E2E;--gold:#E8B931;--red:#D7263D;--green:#2FA35A;--ink:#F2EFE8;--muted:#BDB8AE}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.4}
+button,input,textarea{font:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+header{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:14px}
+h1{font-family:Anton,sans-serif;font-weight:400;font-size:26px;letter-spacing:1px;margin:0;flex:1}
+h2{font-family:Anton,sans-serif;font-weight:400;font-size:20px;letter-spacing:.5px;margin:22px 0 8px;text-transform:uppercase}
+h2 small{font-family:Inter,sans-serif;font-size:11px;letter-spacing:1.5px;color:var(--muted);font-weight:700;margin-left:6px}
+.btn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer;font-weight:700}
+.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.hide{display:none!important}
+input[type=search],input[type=password],textarea{width:100%;background:#0B0B0B;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);padding:12px;font-size:16px}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.lock{max-width:360px;margin:18vh auto;background:var(--card);border-radius:14px;padding:24px;text-align:center}
+.msg{color:var(--muted);font-size:14px;min-height:20px;margin-top:8px}
+.list{background:var(--card);border-radius:14px;overflow:hidden;margin-top:10px}
+.cand{display:flex;gap:12px;align-items:center;width:100%;padding:14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}
+.cand .num{font-family:Anton,sans-serif;font-size:20px;min-width:76px}
+.cand b{display:block}.cand small{color:var(--muted);font-size:13px}
+.tags{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.p-pass{background:rgba(47,163,90,.2);color:#5BD083}.p-nw{background:rgba(232,185,49,.18);color:var(--gold)}.p-no{background:rgba(215,38,61,.2);color:#FF8A98}
+.who{background:var(--card);border-radius:14px;padding:14px;margin-bottom:4px}
+.who .num{font-family:Anton,sans-serif;font-size:30px;line-height:1}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;min-width:70px;border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;text-align:center;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--gold);background:rgba(232,185,49,.14);color:var(--gold)}
+.seg.ov label:has(input[value=Pass]:checked){border-color:var(--green);background:rgba(47,163,90,.18);color:#5BD083}
+.seg.ov label:has(input[value=No]:checked){border-color:var(--red);background:rgba(215,38,61,.18);color:#FF8A98}
+.prompt{background:var(--card2);border-left:3px solid var(--gold);padding:10px 12px;border-radius:6px;font-style:italic;margin:0 0 8px}
+.items{background:var(--card);border-radius:14px;overflow:hidden}
+.it{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.it input{width:24px;height:24px;flex:0 0 auto;accent-color:var(--gold);margin-top:1px}
+.it b{font-weight:800}.it small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.warn{color:#FF8A98;font-size:12px;font-weight:700;letter-spacing:1px}
+.key{color:var(--muted);font-size:13px;margin-top:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:640px;margin:0 auto;display:flex;gap:8px}
+.bar .gold{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+<h1 style="margin-bottom:14px">SKILLS CHECK</h1>
+<form id="lockForm"><input type="password" id="pass" placeholder="Passcode" autocomplete="current-password">
+<button class="btn gold" style="width:100%;margin-top:12px" type="submit">Open</button></form>
+<p class="msg" id="lockMsg" role="alert"></p>
+</div>
+
+<div class="wrap hide" id="app">
+<header><h1>SKILLS CHECK</h1><button class="btn" id="refresh">Refresh</button><button class="btn" id="logout">Lock</button></header>
+
+<section id="pick">
+<input type="search" id="q" placeholder="Search name or check-in #" aria-label="Search candidates">
+<div class="list" id="list"></div>
+</section>
+
+<form id="check" class="hide">
+<div class="who"><div class="num" id="cNum"></div><div id="cName" style="font-weight:800;font-size:18px;margin-top:4px"></div><div id="cRole" style="color:var(--muted);font-size:14px"></div></div>
+<h2>Station</h2>
+<div class="seg" id="stations"></div>
+<h2>Checked by</h2>
+<div class="seg" id="checkers"></div>
+<div id="sections"></div>
+<h2>Overall</h2>
+<div class="seg ov"><label><input type="radio" name="overall" value="Pass">Pass</label><label><input type="radio" name="overall" value="Needs work">Needs work</label><label><input type="radio" name="overall" value="No">No</label></div>
+<h2 id="scoreTitle">Score</h2>
+<div class="seg" id="score"></div>
+<p class="key" id="scoreKey"></p>
+<h2>Note for Darius</h2>
+<textarea name="note" rows="3" placeholder="One or two lines"></textarea>
+<p class="msg" id="formMsg" role="alert"></p>
+<div class="bar"><div class="in"><button class="btn" type="button" id="back">Back</button><button class="btn gold" type="submit">Send to Darius</button></div></div>
+</form>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const SB_URL = 'https://yulvvnztnnywysevvwio.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1bHZ2bnp0bm55d3lzZXZ2d2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTA4NDEsImV4cCI6MjExMTg4Njg0MX0.GjxVGY_XvvaFztAZucFHitLpnyUOQYjEfMapwLWVRcM';
+const LOGINS = ['skills@thebandoatl.com', 'contact@thebandoatl.com'];  // skills passcode first, staff passcode also works
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+// Same checks as the printed sheets.
+const STATIONS = {
+  Cashier: { by: 'T Baby', key: '5 everything right, fast, no help · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it', sections: [
+    { t: 'Test orders', s: 'Read these out like a customer. Ring into Square, never charge, clear the cart after.', items: [
+      ['o1', '“Can I get the 8 piece Crack Wings, Crack plus Honey Butter?”', 'Right item, size and flavor.'],
+      ['o2', '“Let me get a Himothy with a Jerk glizzy, and a Crack Juice.”', 'Combo as a combo, Glizzy flavor, drink added.'],
+      ['o3', '“No Cap and Messy Fries. Oh, and can I pay cash?”', 'Both items right. Politely says we\'re card only.'],
+      ['o4', '“Actually, change that to the 4SHO instead.”', 'Changes the order without starting over.']] },
+    { t: 'What to watch', items: [
+      ['greet', 'Greeting', 'Friendly, eye contact, speaks up.'],
+      ['repeat', 'Repeats the order back', 'Before finishing it.'],
+      ['addon', 'Offers an add-on', 'Crack Juice, Oreos, fries, without being pushy.'],
+      ['square', 'Gets around Square', 'Quickly, after a quick show-around.'],
+      ['upset', 'Upset customer', '“This isn\'t what I ordered.” Calm, apologizes, fixes it or gets a lead.'],
+      ['calm', 'Stays calm', 'When you speed up or talk over them.']] }] },
+  Cook: { by: 'Jayden', key: '5 everything right, fast, no help · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it or unsafe', sections: [
+    { t: 'The order', s: 'Hand them the ticket. It\'s a real cook, so stand next to them the whole time.', items: [
+      ['ticket', '6 pc Crack Wings, Crack + Hot, with fry', 'Battered and double-fried the Bando way, sauced, plated with fries.']] },
+    { t: 'Food safety', warn: 'Any miss here is a No', items: [
+      ['hands', 'Washes hands and puts on gloves', 'Before touching food.'],
+      ['raw', 'Keeps raw chicken separate', 'From cooked food, plates and fries.'],
+      ['temp', 'Checks the chicken is done', '165°F inside before it leaves the fryer.'],
+      ['fryer', 'Safe around the fryer', 'Lowers baskets slowly, no water near the oil, no rushing.']] },
+    { t: 'Cooking', items: [
+      ['read', 'Reads the ticket right', '6 pc, Crack + Hot, with fry.'],
+      ['wings', 'Wings come out right', 'Crispy, cooked through, not burnt, evenly sauced and seasoned.'],
+      ['plate', 'Clean plate', 'Looks like something we\'d hand a customer.'],
+      ['clean', 'Cleans as they go', 'Leaves the station how they found it.'],
+      ['direction', 'Takes direction', 'Adjusts without attitude when corrected.']] },
+    { t: 'Leadership or Kitchen Director only', lead: true, s: '“It\'s Friday at 7. Tickets are running 25 minutes, you\'re down to your last case of wings, and a cook just dropped a basket of raw wings on the floor. Walk me through what you do, in order.”', items: [
+      ['drop', 'Throws out the dropped chicken', 'Gets the spot cleaned right away. No rinsing it off.'],
+      ['front', 'Tells the front', 'About wait times so the cashier can warn customers.'],
+      ['low', 'Deals with the low wings', 'Lets the manager know and plans for running out.'],
+      ['catchup', 'Has a plan to catch up', 'Batching same orders or moving someone to the fryer.']] }] },
+  Packer: { by: 'Jayden', key: '5 everything right, fast, caught the mistake · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it', sections: [
+    { t: 'The orders', s: 'Set up 3 orders with tickets. Order 3 is wrong on purpose: only 8 wings and no fry.', items: [
+      ['p1', '8 pc Crack Wings, Crack + BBQ, with fry', 'Watch speed and neatness.'],
+      ['p2', 'No Diddy + Crack Juice + 3 pc Deep Fried Oreos', 'Everything in the bag, drink upright.'],
+      ['p3', '12 pc Breaded Wings, Lemn Peppa, with fry', 'They count, notice it\'s short and missing the fry, and flag it.']] },
+    { t: 'What to watch', items: [
+      ['ticket', 'Checks each order against its ticket', 'Before packing, not after.'],
+      ['count', 'Counts the wings', 'Doesn\'t eyeball it.'],
+      ['catch', 'Catches the mistake in order 3', 'Tells you instead of sending it out.'],
+      ['neat', 'Packs neatly', 'Heavy items at the bottom, nothing crushed, lids tight.'],
+      ['label', 'Labels each bag', 'Name or order number.'],
+      ['pace', 'Good pace', 'Without getting sloppy.'],
+      ['table', 'Keeps the table clean', 'Resets it when done.']] }] },
+  Leadership: { by: 'Darius', key: '5 clear, specific, in charge · 4 solid with small gaps · 3 okay but general · 2 unsure or avoids conflict · 1 not ready to lead', sections: [
+    { t: 'Store walk', s: 'Leave 3 things wrong in the store. Ask: “What would you fix before we open?”', items: [
+      ['spot', 'Spots at least 2 of the 3', 'Without being pointed to them.'],
+      ['delegate', 'Says what they\'d do and who they\'d hand it to', 'Not only that it\'s wrong.']] },
+    { t: 'Rush scenario', s: '“It\'s Friday at 6. Six tickets are up, one cook just called out, and a customer says they\'ve waited 30 minutes. Walk me through the next 10 minutes.”', items: [
+      ['line', 'Puts the line first', 'Moves people to cover the kitchen.'],
+      ['customer', 'Handles the customer', 'Straight answer and a fix.'],
+      ['plan', 'Gives a specific plan', 'Not “I\'d just handle it.”']] },
+    { t: 'Correcting someone', s: 'Role play: you\'re a crew member who keeps showing up 15 minutes late and gets defensive.', items: [
+      ['direct', 'Direct and respectful', 'Names the problem without yelling or avoiding it.'],
+      ['expect', 'Sets the expectation and next step', 'If it happens again.'],
+      ['steady', 'Stays calm', 'When you push back.']] }] }
+};
+const CHECKERS = ['Jayden', 'T Baby', 'Darius', 'Terry'];
+
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove('on'), 2400); }
+const pillCls = o => o === 'Pass' ? 'p-pass' : o === 'No' ? 'p-no' : 'p-nw';
+
+let LINE = [], DONE = [], CUR = null;
+
+async function load() {
+  const [a, b] = await Promise.all([sb.rpc('skills_line'), sb.from('skills').select('candidate_id,station,overall').order('created_at')]);
+  if (a.error) throw a.error;
+  LINE = a.data || []; DONE = (b.data || []);
+  renderList();
+}
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase();
+  const box = $('#list'); box.textContent = '';
+  const list = LINE.slice().reverse().filter(c => !q || (c.id + ' ' + c.name).toLowerCase().includes(q));
+  if (!list.length) { box.append(el('p', 'empty', LINE.length ? 'No match.' : 'No one has checked in today yet.')); return; }
+  for (const c of list) {
+    const b = el('button', 'cand'); b.type = 'button';
+    const info = el('div'); info.append(el('b', null, c.name || '(no name)'), el('small', null, [c.roles, c.rsvp ? 'RSVP' : 'Walk-in'].filter(Boolean).join(' · ')));
+    const tags = el('div', 'tags');
+    for (const d of DONE.filter(d => d.candidate_id === c.id)) tags.append(el('span', 'pill ' + pillCls(d.overall), d.station + ' · ' + d.overall));
+    b.append(el('span', 'num', c.id), info, tags);
+    b.addEventListener('click', () => openCheck(c));
+    box.append(b);
+  }
+}
+
+function seg(box, name, values, checked) {
+  box.textContent = '';
+  for (const v of values) { const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = name; i.value = v; if (v === checked) i.checked = true; l.append(i, document.createTextNode(v)); box.append(l); }
+}
+function guessStation(roles) {
+  const r = (roles || '').toLowerCase();
+  if (/leader|manager|director/.test(r)) return 'Leadership';
+  if (/cook/.test(r)) return 'Cook';
+  if (/pack/.test(r)) return 'Packer';
+  if (/cash/.test(r)) return 'Cashier';
+  return null;
+}
+function drawStation(st) {
+  const S = STATIONS[st], box = $('#sections'); box.textContent = '';
+  if (!S) return;
+  const lead = /leader|manager|director/i.test(CUR.roles || '');
+  for (const sec of S.sections) {
+    if (sec.lead && !lead) continue;
+    const h = el('h2', null, sec.t); if (sec.warn) h.append(el('small', 'warn', sec.warn)); box.append(h);
+    if (sec.s) box.append(el('p', 'prompt', sec.s));
+    const items = el('div', 'items');
+    for (const [k, t, d] of sec.items) {
+      const l = el('label', 'it'); const i = el('input'); i.type = 'checkbox'; i.name = 'item'; i.value = k; i.dataset.t = t;
+      const tx = el('div'); tx.append(el('b', null, t), el('small', null, d)); l.append(i, tx); items.append(l);
+    }
+    box.append(items);
+  }
+  $('#scoreTitle').textContent = st === 'Leadership' ? 'Leadership score' : 'Skills score';
+  $('#scoreKey').textContent = S.key;
+  // A phone remembers its person; otherwise default to whoever runs this station.
+  if (!store.get('skillsWho')) seg($('#checkers'), 'checker', CHECKERS, S.by);
+}
+function openCheck(c) {
+  CUR = c; const f = $('#check'); f.reset();
+  $('#cNum').textContent = c.id; $('#cName').textContent = c.name; $('#cRole').textContent = [c.roles, c.rsvp ? 'RSVP' : 'Walk-in'].filter(Boolean).join(' · ');
+  const st = guessStation(c.roles);
+  seg($('#stations'), 'station', Object.keys(STATIONS), st);
+  seg($('#checkers'), 'checker', CHECKERS, store.get('skillsWho') || (st ? STATIONS[st].by : ''));
+  seg($('#score'), 'score', ['1', '2', '3', '4', '5']);
+  drawStation(st); $('#formMsg').textContent = '';
+  $('#pick').classList.add('hide'); f.classList.remove('hide'); window.scrollTo(0, 0);
+}
+function closeCheck() { CUR = null; $('#check').classList.add('hide'); $('#pick').classList.remove('hide'); renderList(); }
+
+$('#check').addEventListener('change', e => {
+  if (e.target.name === 'station') drawStation(e.target.value);
+  if (e.target.name === 'checker') store.set('skillsWho', e.target.value);
+});
+$('#back').addEventListener('click', closeCheck);
+$('#check').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, m = $('#formMsg'), E = n => f.elements[n];
+  const station = E('station').value, checker = E('checker').value, overall = E('overall').value, score = E('score').value;
+  if (!station) return m.textContent = 'Pick the station.';
+  if (!checker) return m.textContent = 'Pick who ran the check.';
+  if (!overall) return m.textContent = 'Pick Pass, Needs work or No.';
+  if (!score) return m.textContent = 'Pick a score from 1 to 5.';
+  const items = {}; f.querySelectorAll('input[name=item]').forEach(i => items[i.dataset.t] = i.checked);
+  const rec = { client_id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random(), candidate_id: CUR.id, candidate_name: CUR.name, station, checker, items, overall, score: Number(score), note: E('note').value.trim() || null };
+  const btn = f.querySelector('button[type=submit]'); btn.disabled = true; m.textContent = 'Sending…';
+  for (let n = 0; n < 3; n++) {
+    const { error } = await sb.from('skills').insert(rec);
+    if (!error || error.code === '23505') {
+      DONE.push({ candidate_id: rec.candidate_id, station, overall }); btn.disabled = false;
+      toast('Sent to Darius: ' + CUR.name + ' · ' + station); closeCheck(); return;
+    }
+    await new Promise(r => setTimeout(r, 700 * (n + 1)));
+  }
+  btn.disabled = false; m.textContent = 'Didn\'t send. Check the Wi-Fi and tap Send again. Use the paper sheet if it keeps failing.';
+});
+
+function showApp() { $('#lock').classList.add('hide'); $('#app').classList.remove('hide'); load().catch(() => toast('Could not load. Tap Refresh.')); }
+$('#lockForm').addEventListener('submit', async e => {
+  e.preventDefault(); const pass = $('#pass').value.trim(); $('#lockMsg').textContent = 'Opening…';
+  for (const email of LOGINS) {
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+    if (!error) { $('#lockMsg').textContent = ''; return showApp(); }
+    if (/fetch|network/i.test(error.message)) { $('#lockMsg').textContent = 'No connection. Try again.'; return; }
+  }
+  $('#lockMsg').textContent = 'Wrong passcode.';
+});
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut().catch(() => {}); location.reload(); });
+$('#refresh').addEventListener('click', () => load().then(() => toast('Updated')).catch(() => toast('Could not load.')));
+$('#q').addEventListener('input', renderList);
+setInterval(() => { if (!CUR && document.visibilityState === 'visible' && !$('#app').classList.contains('hide')) load().catch(() => {}); }, 20000);
+sb.auth.getSession().then(({ data }) => { if (data.session) showApp(); });
+</script>
+</body>
+</html>

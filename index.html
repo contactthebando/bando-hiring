@@ -241,13 +241,14 @@ async function load(quiet) {
   if (!quiet) sync('Updating…');
   LOADING = (async () => {
     try {
-      const [r, i, sc] = await Promise.all([
+      const [r, i, sc, sk] = await Promise.all([
         sb.from('rsvp').select('*').order('created_at'),
         sb.from('intake').select('*').order('created_at'),
-        sb.from('scores').select('*').order('created_at')
+        sb.from('scores').select('*').order('created_at'),
+        sb.from('skills').select('*').order('created_at')
       ]);
       for (const x of [r, i, sc]) if (x.error) throw x.error;
-      RAW = { rsvp: r.data.map(mapR), intake: i.data.map(mapI), scores: sc.data.map(mapS) };
+      RAW = { rsvp: r.data.map(mapR), intake: i.data.map(mapI), scores: sc.data.map(mapS), skills: sk.error ? [] : sk.data };
       store.set('bandoDataSB', JSON.stringify(RAW));
       apply(); live('Live');
       return true;
@@ -272,6 +273,11 @@ function subscribe() {
       add('scores', row, '_id'); store.set('bandoDataSB', JSON.stringify(RAW)); apply();
       if (!pend) { ping(); toast((row['Interviewer'] || 'Scorecard') + ' finished ' + (row['Candidate name'] || '') + '. Text the next person.'); }
     })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'skills' }, p => {
+      if (!RAW) return; RAW.skills = RAW.skills || []; if (!RAW.skills.some(x => x.id === p.new.id)) RAW.skills.push(p.new);
+      store.set('bandoDataSB', JSON.stringify(RAW)); apply(); prefillOpen();
+      toast('Skills check in: ' + (p.new.candidate_name || p.new.candidate_id) + ' · ' + p.new.station + ' · ' + p.new.overall);
+    })
     .subscribe(st => { if (st === 'SUBSCRIBED') { live('Live'); load(true).catch(() => {}); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') sync('Reconnecting…'); });
 }
 function apply() {
@@ -280,7 +286,7 @@ function apply() {
   DATA = build({ ...RAW, scores });
   if (CUR) CUR = DATA.find(x => x.id === CUR.id) || null;
   render();
-  if (CUR) refreshScores(CUR);
+  if (CUR) { refreshScores(CUR); drawSkills(CUR); }
 }
 
 const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -322,6 +328,7 @@ for (const k of keys) byKey[k] = p;
   for (const p of people) {
     const keys = [...(p.ids || [p.id]), p.checkin].filter(Boolean);
     p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
+    p.skills = (d.skills || []).filter(s => keys.includes(String(s.candidate_id)));
   }
   people.sort((a, b) => new Date(b.when) - new Date(a.when));
   return people;
@@ -476,6 +483,7 @@ function detail(p) {
   } else pn.append(el('p', 'msg', 'Not checked in at the job fair yet. Their intake form shows here once they scan the QR code.'));
   if (p.rsvp) { pn.append(el('h3', null, 'Careers page application')); pn.append(dl([['Applied', fmtDate(p.rsvp['Submitted'])], ['Position', p.rsvp['Position']], ['Availability', p.rsvp['Availability']], ['Job fair RSVP', p.rsvp['Job fair RSVP']], ['Message', p.rsvp['Message']]])); }
 
+  const skillsBox = el('div'); skillsBox.id = 'skillsBox'; pn.append(skillsBox); drawSkills(p);
   const scoresBox = el('div'); scoresBox.id = 'scoresBox'; pn.append(scoresBox);
   refreshScores(p);
   const slot = el('div', 'slot'); pn.append(slot); scoreForm(slot, p);
@@ -483,6 +491,31 @@ function detail(p) {
 }
 
 // Redraw only the saved-scorecards list, so a background refresh never wipes a form being filled in.
+// Skills checks sent from the phone page.
+function drawSkills(p) {
+  const box = document.getElementById('skillsBox'); if (!box) return;
+  box.textContent = '';
+  box.append(el('h3', null, 'Skills checks (' + (p.skills || []).length + ')'));
+  if (!(p.skills || []).length) { box.append(el('p', 'msg', 'No skills check yet.')); return; }
+  for (const k of p.skills) {
+    const c = el('div', 'sc'); const tp = el('div', 'top');
+    tp.append(el('b', null, k.station + ' · ' + (k.checker || '')), el('span', 'pill ' + ({ Pass: 'p-hire', No: 'p-pass' }[k.overall] || 'p-cb'), k.overall + ' · ' + k.score + '/5'));
+    c.append(tp);
+    const items = k.items || {}, missed = Object.keys(items).filter(t => !items[t]), done = Object.keys(items).length - missed.length;
+    c.append(dl([['Checked off', done + ' of ' + Object.keys(items).length], ['Missed', missed.join('\n')], ['Note', k.note], ['When', fmtDate(k.created_at)]]));
+    box.append(c);
+  }
+}
+// Fill Darius's scorecard from the latest skills check, if he hasn't scored it himself.
+function prefill(f, p) {
+  if (!f || !p) return;
+  const sk = (p.skills || []).filter(k => k.station !== 'Leadership').pop(), ld = (p.skills || []).filter(k => k.station === 'Leadership').pop();
+  const set = (name, v) => { const r = f.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r && !f.querySelector('input[name="' + name + '"]:checked')) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } };
+  if (sk) { const nb = f.elements['noskills']; if (nb && nb.checked) { nb.checked = false; nb.dispatchEvent(new Event('change', { bubbles: true })); } set('skills', sk.score); }
+  if (ld) set('leadership', ld.score);
+}
+function prefillOpen() { if (CUR) { drawSkills(CUR); prefill(document.querySelector('form.sf'), CUR); } }
+
 function refreshScores(p) {
   const box = document.getElementById('scoresBox'); if (!box) return;
   box.textContent = '';
@@ -542,8 +575,8 @@ function scoreForm(slot, p) {
     tag.className = 'pill tag ' + (all ? (tot >= pass ? 'p-hire' : 'p-pass') : '');
   };
   f.addEventListener('change', e => { if (e.target.name === 'interviewer') store.set('bandoWho', e.target.value); upd(); });
-  upd();
-  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); f.querySelector('.sm').textContent = ''; });
+  upd(); prefill(f, p);
+  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); prefill(f, p); f.querySelector('.sm').textContent = ''; });
   f.addEventListener('submit', ev => {
     ev.preventDefault(); const m = f.querySelector('.sm');
     if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
