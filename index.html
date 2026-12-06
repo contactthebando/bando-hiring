@@ -41,7 +41,10 @@ input:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .row b{display:block;font-size:15px}.row small{color:var(--muted);font-size:12px}
 .pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;align-self:center}
 .p-rsvp{background:rgba(232,185,49,.15);color:var(--gold)}.p-in{background:rgba(47,163,90,.18);color:#5BD083}
-.p-hire{background:rgba(47,163,90,.18);color:#5BD083}.p-pass{background:rgba(215,38,61,.18);color:#FF8A98}.p-cb{background:rgba(232,185,49,.15);color:var(--gold)}
+.p-hire{background:rgba(47,163,90,.18);color:#5BD083}.p-ready{background:var(--gold);color:#111}.p-wait{background:rgba(189,184,174,.15);color:var(--muted)}
+.pick label:has(input:checked){border-color:var(--gold);background:rgba(232,185,49,.14);color:var(--gold)}
+.final{border:1.5px solid var(--gold);border-radius:12px;padding:14px;margin:14px 0}
+.final .seg{margin-top:8px}.p-pass{background:rgba(215,38,61,.18);color:#FF8A98}.p-cb{background:rgba(232,185,49,.15);color:var(--gold)}
 .panel{background:var(--card);border-radius:14px;padding:18px;min-height:300px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 .back{display:none}
 .empty{color:var(--muted);text-align:center;padding:60px 10px}
@@ -139,6 +142,7 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 <div class="bar">
 <div class="tabs">
 <button class="tab" data-v="line">Line today</button>
+<button class="tab" data-v="decide">To decide</button>
 <button class="tab on" data-v="all">Everyone</button>
 <button class="tab" data-v="rsvp">RSVP only</button>
 <button class="tab" data-v="in">Checked in</button>
@@ -188,7 +192,9 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 <h3>Scores · 1 = poor, 5 = excellent</h3>
 <div class="scores"></div>
 <div class="srow" style="border:none;flex-direction:row;align-items:center"><span class="tot">0 / 25</span><span class="pill tag"></span></div>
-<div class="q"><p>Decision</p><div class="seg"><label><input type="radio" name="decision" value="Hire now">Hire now</label><label><input type="radio" name="decision" value="Callback">Callback</label><label><input type="radio" name="decision" value="Pass">Pass</label></div></div>
+<div class="q"><p>Send to a skills check?</p><div class="seg pick"><label><input type="checkbox" name="send" value="Cashier">Cashier</label><label><input type="checkbox" name="send" value="Cook">Cook</label><label><input type="checkbox" name="send" value="Packer">Packer</label><label><input type="checkbox" name="send" value="Leadership">Leadership</label><label><input type="checkbox" name="nosend" value="1">No skills check</label></div></div>
+<div class="q decQ"><p>Decision</p><div class="seg"><label><input type="radio" name="decision" value="Hire now">Hire now</label><label><input type="radio" name="decision" value="Callback">Callback</label><label><input type="radio" name="decision" value="Pass">Pass</label></div></div>
+<p class="msg waitNote hide">Decision comes after the skills check. They'll show under <b>To decide</b> when the result is in.</p>
 <p class="msg sm" role="status"></p>
 <div class="savebar"><button class="btn gold" type="submit">Save scorecard</button><button class="btn cancel" type="button">Clear</button></div>
 </form>
@@ -233,7 +239,7 @@ const mapI = r => ({ 'ID': r.id, 'Submitted': r.created_at, 'Full name': r.name,
 const mapS = r => ({ _id: r.id, client_id: r.client_id, 'Candidate ID': r.candidate_id, 'Submitted': r.created_at, 'Interviewer': r.interviewer, 'Candidate name': r.candidate_name, 'Role': r.role,
   'Q1': r.q1, 'Q2': r.q2, 'Q3': r.q3, 'Q4': r.q4, 'Q5': r.q5, 'Q6': r.q6, 'Q7': r.q7, 'Experience': r.experience, 'Availability': r.availability, 'Reliability': r.reliability,
   'Skills check': r.skills, 'Attitude & fit': r.attitude, 'Leadership': r.leadership, 'Total': r.total, 'Out of': r.out_of, 'Decision': r.decision,
-  'Pay asked': r.pay, 'Red flags': r.flags, 'Best thing': r.best, 'Next step': r.next_step });
+  'Pay asked': r.pay, 'Red flags': r.flags, 'Best thing': r.best, 'Next step': r.next_step, 'Send to': r.send_to || '' });
 
 // Show saved data instantly, then refresh from the database.
 async function load(quiet) {
@@ -241,14 +247,15 @@ async function load(quiet) {
   if (!quiet) sync('Updating…');
   LOADING = (async () => {
     try {
-      const [r, i, sc, sk] = await Promise.all([
+      const [r, i, sc, sk, dc] = await Promise.all([
         sb.from('rsvp').select('*').order('created_at'),
         sb.from('intake').select('*').order('created_at'),
         sb.from('scores').select('*').order('created_at'),
-        sb.from('skills').select('*').order('created_at')
+        sb.from('skills').select('*').order('created_at'),
+        sb.from('decisions').select('*').order('created_at')
       ]);
       for (const x of [r, i, sc]) if (x.error) throw x.error;
-      RAW = { rsvp: r.data.map(mapR), intake: i.data.map(mapI), scores: sc.data.map(mapS), skills: sk.error ? [] : sk.data };
+      RAW = { rsvp: r.data.map(mapR), intake: i.data.map(mapI), scores: sc.data.map(mapS), skills: sk.error ? [] : sk.data, decisions: dc.error ? [] : dc.data };
       store.set('bandoDataSB', JSON.stringify(RAW));
       apply(); live('Live');
       return true;
@@ -275,8 +282,14 @@ function subscribe() {
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'skills' }, p => {
       if (!RAW) return; RAW.skills = RAW.skills || []; if (!RAW.skills.some(x => x.id === p.new.id)) RAW.skills.push(p.new);
-      store.set('bandoDataSB', JSON.stringify(RAW)); apply(); prefillOpen();
-      toast('Skills check in: ' + (p.new.candidate_name || p.new.candidate_id) + ' · ' + p.new.station + ' · ' + p.new.overall);
+      store.set('bandoDataSB', JSON.stringify(RAW)); apply();
+      const who = DATA.find(x => x.skills.some(k => k.id === p.new.id));
+      if (who && stage(who).status === 'Ready to decide') { ping(); toast(who.name + ' is ready for your decision'); }
+      else toast('Skills check in: ' + (p.new.candidate_name || p.new.candidate_id) + ' · ' + p.new.station + ' · ' + p.new.overall);
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'decisions' }, p => {
+      if (!RAW) return; RAW.decisions = RAW.decisions || []; if (!RAW.decisions.some(x => x.id === p.new.id)) RAW.decisions.push(p.new);
+      store.set('bandoDataSB', JSON.stringify(RAW)); apply();
     })
     .subscribe(st => { if (st === 'SUBSCRIBED') { live('Live'); load(true).catch(() => {}); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') sync('Reconnecting…'); });
 }
@@ -286,7 +299,7 @@ function apply() {
   DATA = build({ ...RAW, scores });
   if (CUR) CUR = DATA.find(x => x.id === CUR.id) || null;
   render();
-  if (CUR) { refreshScores(CUR); drawSkills(CUR); }
+  if (CUR) { refreshScores(CUR); drawSkills(CUR); drawFinal(CUR); }
 }
 
 const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -329,12 +342,32 @@ for (const k of keys) byKey[k] = p;
     const keys = [...(p.ids || [p.id]), p.checkin].filter(Boolean);
     p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
     p.skills = (d.skills || []).filter(s => keys.includes(String(s.candidate_id)));
+    p.decisions = (d.decisions || []).filter(s => keys.includes(String(s.candidate_id)));
   }
   people.sort((a, b) => new Date(b.when) - new Date(a.when));
   return people;
 }
 
 const decisionPill = s => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[s['Decision']] || 'p-cb');
+// Where a candidate stands: interview saved, waiting on skills checks, ready for Darius, or decided.
+// Total = latest interview scorecard + the latest result for each station Darius sent them to.
+function stage(p) {
+  const s = p.scores[p.scores.length - 1];
+  if (!s) return { status: null };
+  const want = String(s['Send to'] || '').split(',').map(x => x.trim()).filter(Boolean);
+  const after = k => !s['Submitted'] || new Date(k.created_at) >= new Date(s['Submitted']) - 60000;
+  const got = want.map(st => (p.skills || []).filter(k => k.station === st && after(k)).pop()).filter(Boolean);
+  const total = Number(s['Total'] || 0) + got.reduce((a, k) => a + Number(k.score || 0), 0);
+  const out = Number(s['Out of'] || 0) + got.length * 5;
+  const fin = (p.decisions || []).filter(d => !s['Submitted'] || new Date(d.created_at) >= new Date(s['Submitted']) - 60000).pop();
+  let status;
+  if (fin) status = fin.decision;
+  else if (want.length && got.length < want.length) status = 'Waiting on skills';
+  else if (want.length) status = 'Ready to decide';
+  else status = s['Decision'];
+  return { status, want, got, total, out, last: s, fin };
+}
+const stagePill = st => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass', 'Ready to decide': 'p-ready', 'Waiting on skills': 'p-wait' }[st] || 'p-cb');
 
 // ---- Line today: who to text next ----
 // Today's check-ins with no scorecard from today. RSVPs go first, then walk-ins, each in check-in order.
@@ -395,20 +428,21 @@ function ping() {
 
 function render() {
   const q = $('#q').value.trim().toLowerCase();
-  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') : /Dec 15/.test(p.fair || '')))
+  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'decide' ? /Ready to decide|Waiting on skills/.test(stage(p).status || '') : VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') : /Dec 15/.test(p.fair || '')))
     .filter(p => !q || [p.name, p.phone, p.role, p.email, p.id, p.checkin].join(' ').toLowerCase().includes(q));
   const st = $('#stats'); st.textContent = '';
   const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
   n(DATA.length, 'Total'); n(DATA.filter(p => p.rsvp).length, 'RSVPs'); n(DATA.filter(p => p.intake).length, 'Checked in');
-  n(DATA.filter(p => p.scores.some(s => s['Decision'] === 'Hire now')).length, 'Hire now');
+  n(DATA.filter(p => stage(p).status === 'Hire now').length, 'Hire now');
+  if (VIEW === 'decide') list.sort((a, b) => (stage(a).status === 'Ready to decide' ? 0 : 1) - (stage(b).status === 'Ready to decide' ? 0 : 1));
   if (VIEW === 'line') return renderLine(q);
   const box = $('#list'); box.textContent = '';
-  if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one here yet.' : 'Loading…')); return; }
+  if (!list.length) { box.append(el('p', 'empty', !RAW ? 'Loading…' : VIEW === 'decide' ? 'No one waiting on a decision.' : 'No one here yet.')); return; }
   for (const p of list) {
     const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
     const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair), p.subs > 1 && ('sent ' + p.subs + 'x')].filter(Boolean).join(' · ')));
-    const last = p.scores[p.scores.length - 1];
-    const pill = last ? el('span', decisionPill(last), last['Decision'])
+    const sg = stage(p);
+    const pill = sg.status ? el('span', stagePill(sg.status), sg.status + (sg.want && sg.want.length ? ' · ' + sg.total + '/' + sg.out : ''))
       : el('span', 'pill ' + (p.intake ? 'p-in' : 'p-rsvp'), p.intake ? 'Checked in' : 'RSVP');
     b.append(left, pill);
     b.addEventListener('click', () => open(p));
@@ -483,6 +517,7 @@ function detail(p) {
   } else pn.append(el('p', 'msg', 'Not checked in at the job fair yet. Their intake form shows here once they scan the QR code.'));
   if (p.rsvp) { pn.append(el('h3', null, 'Careers page application')); pn.append(dl([['Applied', fmtDate(p.rsvp['Submitted'])], ['Position', p.rsvp['Position']], ['Availability', p.rsvp['Availability']], ['Job fair RSVP', p.rsvp['Job fair RSVP']], ['Message', p.rsvp['Message']]])); }
 
+  const finalBox = el('div'); finalBox.id = 'finalBox'; pn.append(finalBox); drawFinal(p);
   const skillsBox = el('div'); skillsBox.id = 'skillsBox'; pn.append(skillsBox); drawSkills(p);
   const scoresBox = el('div'); scoresBox.id = 'scoresBox'; pn.append(scoresBox);
   refreshScores(p);
@@ -506,19 +541,42 @@ function drawSkills(p) {
     box.append(c);
   }
 }
-// Fill Darius's scorecard from the latest skills check, if he hasn't scored it himself.
-function prefill(f, p) {
-  if (!f || !p) return;
-  const sk = (p.skills || []).filter(k => k.station !== 'Leadership').pop(), ld = (p.skills || []).filter(k => k.station === 'Leadership').pop();
-  const set = (name, v) => { const r = f.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r && !f.querySelector('input[name="' + name + '"]:checked')) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } };
-  const nb = f.elements['noskills'];
-  if (sk) { if (nb && nb.checked) { nb.checked = false; nb.dispatchEvent(new Event('change', { bubbles: true })); } set('skills', sk.score); }
-  // Leadership check only (no cook, cashier or packer check): nothing to put in the skills line.
-  else if (ld && nb && !nb.checked && !f.querySelector('input[name="skills"]:checked')) { nb.checked = true; nb.dispatchEvent(new Event('change', { bubbles: true })); }
-  if (ld) { const rr = f.querySelector('input[name="role"][value="Team Leader"]'); if (rr && E_role(f) === 'Crew Member') { rr.checked = true; rr.dispatchEvent(new Event('change', { bubbles: true })); } set('leadership', ld.score); }
+// Final decision for people sent to a skills check.
+function drawFinal(p) {
+  const box = document.getElementById('finalBox'); if (!box) return;
+  box.textContent = '';
+  const sg = stage(p);
+  if (!sg.want || !sg.want.length) return;
+  const f = el('div', 'final');
+  const h = el('h3', null, sg.fin ? 'Decision: ' + sg.fin.decision : sg.status === 'Ready to decide' ? 'Ready for your decision' : 'Waiting on skills check');
+  h.style.marginTop = '0'; f.append(h);
+  const res = sg.want.map(st => { const k = sg.got.find(x => x.station === st); return st + ': ' + (k ? k.overall + ' ' + k.score + '/5' : 'not done yet'); });
+  f.append(dl([['Interview', sg.last['Total'] + '/' + sg.last['Out of'] + ' (' + sg.last['Interviewer'] + ')'], ['Skills checks', res.join('\n')], ['Total', sg.total + '/' + sg.out],
+    ['Decided by', sg.fin ? (sg.fin.decided_by || '') + ' · ' + fmtDate(sg.fin.created_at) : '']]));
+  const seg = el('div', 'seg');
+  for (const d of ['Hire now', 'Callback', 'Pass']) {
+    const b = el('button', 'btn' + (sg.fin && sg.fin.decision === d ? ' gold' : ''), d); b.type = 'button';
+    b.addEventListener('click', () => decide(p, d));
+    seg.append(b);
+  }
+  f.append(seg);
+  if (sg.status === 'Waiting on skills') f.append(el('p', 'msg', 'You can still decide now, but not every skills check is in yet.'));
+  box.append(f);
 }
-const E_role = f => (f.querySelector('input[name="role"]:checked') || {}).value;
-function prefillOpen() { if (CUR) { drawSkills(CUR); prefill(document.querySelector('form.sf'), CUR); } }
+async function decide(p, d) {
+  const rec = { client_id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random(), candidate_id: p.checkin || p.id, decision: d, decided_by: store.get('bandoWho') || 'Darius' };
+  RAW.decisions = RAW.decisions || []; const temp = { ...rec, id: 'tmp-' + rec.client_id, created_at: new Date().toISOString() };
+  RAW.decisions.push(temp); apply(); toast(p.name + ': ' + d);
+  for (let n = 0; n < 3; n++) {
+    const { data, error } = await sb.from('decisions').insert(rec).select().single();
+    if (!error || error.code === '23505') {
+      const i = RAW.decisions.indexOf(temp); if (i >= 0) RAW.decisions.splice(i, 1, data || temp);
+      store.set('bandoDataSB', JSON.stringify(RAW)); apply(); return;
+    }
+    await new Promise(r => setTimeout(r, 700 * (n + 1)));
+  }
+  const i = RAW.decisions.indexOf(temp); if (i >= 0) RAW.decisions.splice(i, 1); apply(); toast('Decision did not save. Tap it again.');
+}
 
 function refreshScores(p) {
   const box = document.getElementById('scoresBox'); if (!box) return;
@@ -534,7 +592,7 @@ function refreshScores(p) {
       if (pend.failed) { const r = el('button', 'btn', 'Not saved yet. Tap to retry'); r.type = 'button'; r.addEventListener('click', () => send(pend)); c.append(r); }
       else c.append(el('p', 'msg', 'Saving…'));
     }
-    c.append(dl([['Experience', s['Experience']], ['Availability', s['Availability']], ['Reliability', s['Reliability']], ['Skills check', s['Skills check']], ['Attitude & fit', s['Attitude & fit']], ['Leadership', s['Leadership']],
+    c.append(dl([['Sent to', s['Send to'] || ''], ['Experience', s['Experience']], ['Availability', s['Availability']], ['Reliability', s['Reliability']], ['Skills check', s['Skills check']], ['Attitude & fit', s['Attitude & fit']], ['Leadership', s['Leadership']],
       ['Pay asked', s['Pay asked']], ['Red flags', s['Red flags']], ['Best thing', s['Best thing']], ['Next step', s['Next step']]]));
     const notes = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'].filter(k => s[k]);
     if (notes.length) { const d = el('details'); d.append(el('summary', null, 'Interview notes')); d.append(dl(notes.map(k => [k, s[k]]))); c.append(d); }
@@ -547,19 +605,16 @@ function scoreForm(slot, p) {
   const E = n => f.elements[n];
   const sc = f.querySelector('.scores');
   for (const [k, t, d] of AREAS) {
+    if (k === 'skills') continue;   // skills come from the skills check itself
     const r = el('div', 'srow'); r.dataset.k = k;
     const tx = el('div'); tx.append(el('b', null, t), el('small', null, d));
     const seg = el('div', 'seg dots');
     for (let n = 1; n <= 5; n++) { const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = k; i.value = n; l.append(i, document.createTextNode(n)); seg.append(l); }
     r.append(tx, seg);
-    if (k === 'skills') {   // only candidates Darius wants to consider go to a skills check
-      const sk = el('label', 'skip'); const cb = el('input'); cb.type = 'checkbox'; cb.name = 'noskills';
-      sk.append(cb, document.createTextNode(' Not sent to a skills check')); tx.append(sk);
-    }
     sc.append(r);
   }
-  const skipped = () => E('noskills').checked;
-  const keysFor = L => AREAS.map(a => a[0]).filter(k => (L || k !== 'leadership') && !(k === 'skills' && skipped()));
+  const sends = () => [...f.querySelectorAll('input[name=send]:checked')].map(i => i.value);
+  const keysFor = L => AREAS.map(a => a[0]).filter(k => k !== 'skills' && (L || k !== 'leadership'));
   const setRole = () => { if (/Team Leader|Store Manager/.test(p.role || '')) E('role').value = 'Team Leader'; if (/Kitchen Director/.test(p.role || '')) E('role').value = 'Kitchen Director'; };
   const setWho = () => { const w = store.get('bandoWho'); if (w) E('interviewer').value = w; };
   setRole(); setWho();
@@ -568,9 +623,9 @@ function scoreForm(slot, p) {
     const L = lead();
     f.querySelector('.crewQ').classList.toggle('hide', L); f.querySelector('.leadQ').classList.toggle('hide', !L);
     f.querySelector('.srow[data-k="leadership"]').classList.toggle('hide', !L);
-    const sr = f.querySelector('.srow[data-k="skills"]');
-    sr.querySelectorAll('.seg input').forEach(i => { i.disabled = skipped(); if (skipped()) i.checked = false; });
-    sr.classList.toggle('off', skipped());
+    const waiting = sends().length > 0;
+    f.querySelector('.decQ').classList.toggle('hide', waiting); f.querySelector('.waitNote').classList.toggle('hide', !waiting);
+    if (waiting) f.querySelectorAll('input[name=decision]').forEach(i => i.checked = false);
     const keys = keysFor(L);
     const tot = keys.reduce((s, k) => s + Number(E(k).value || 0), 0), out = keys.length * 5, pass = Math.ceil(out * (L ? 0.8 : 0.72));
     f.querySelector('.tot').textContent = tot + ' / ' + out;
@@ -578,17 +633,24 @@ function scoreForm(slot, p) {
     tag.textContent = all ? (tot >= pass ? 'Hire-now range' : 'Below ' + pass) : '';
     tag.className = 'pill tag ' + (all ? (tot >= pass ? 'p-hire' : 'p-pass') : '');
   };
-  f.addEventListener('change', e => { if (e.target.name === 'interviewer') store.set('bandoWho', e.target.value); upd(); });
-  upd(); prefill(f, p);
-  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); prefill(f, p); f.querySelector('.sm').textContent = ''; });
+  f.addEventListener('change', e => {
+    if (e.target.name === 'interviewer') store.set('bandoWho', e.target.value);
+    if (e.target.name === 'nosend' && e.target.checked) f.querySelectorAll('input[name=send]').forEach(i => i.checked = false);
+    if (e.target.name === 'send' && e.target.checked) E('nosend').checked = false;
+    upd();
+  });
+  upd();
+  f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); f.querySelector('.sm').textContent = ''; });
   f.addEventListener('submit', ev => {
     ev.preventDefault(); const m = f.querySelector('.sm');
     if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
     const L = lead(), keys = keysFor(L);
-    if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line, or tick "Not sent to a skills check".'; return; }
-    if (!E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
+    if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line.'; return; }
+    const st = sends();
+    if (!st.length && !E('nosend').checked) { m.textContent = 'Pick a skills check (or "No skills check").'; return; }
+    if (!st.length && !E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
     const px = L ? 'l' : 'c';
-    const a = { client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()), id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
+    const a = { client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()), id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: st.length ? 'Waiting on skills check' : E('decision').value, send_to: st.join(','),
       pay: E('pay').value, flags: E('flags').value, best: E('best').value, next: E('next').value };
     for (let n = 1; n <= 7; n++) a['q' + n] = E(px + n) ? E(px + n).value : '';
     for (const k of keys) a[k] = E(k).value;
@@ -597,13 +659,13 @@ function scoreForm(slot, p) {
     const row = { client_id: a.client_id, 'Candidate ID': a.id, 'Submitted': new Date().toISOString(), 'Interviewer': a.interviewer, 'Candidate name': a.name, 'Role': a.role,
       'Q1': a.q1, 'Q2': a.q2, 'Q3': a.q3, 'Q4': a.q4, 'Q5': a.q5, 'Q6': a.q6, 'Q7': a.q7,
       'Experience': a.experience, 'Availability': a.availability, 'Reliability': a.reliability, 'Skills check': a.skills || '', 'Attitude & fit': a.attitude, 'Leadership': a.leadership || '',
-      'Total': tot, 'Out of': keys.length * 5, 'Decision': a.decision, 'Pay asked': a.pay, 'Red flags': a.flags, 'Best thing': a.best, 'Next step': a.next };
+      'Total': tot, 'Out of': keys.length * 5, 'Decision': a.decision, 'Pay asked': a.pay, 'Red flags': a.flags, 'Best thing': a.best, 'Next step': a.next, 'Send to': a.send_to };
     const job = { row, answers: a, failed: false };
     PENDING.push(job);
     f.reset(); setRole(); setWho(); upd(); f.querySelector('details').open = false; m.textContent = '';
     apply();
     document.getElementById('scoresBox').scrollIntoView();
-    toast('Scorecard saved');
+    toast(st.length ? 'Saved. Sent to ' + st.join(' + ') + ' check' : 'Scorecard saved');
     send(job);
   });
 }
@@ -614,7 +676,7 @@ async function send(job) {
   const rec = { client_id: a.client_id, candidate_id: a.id, interviewer: a.interviewer, candidate_name: a.name, role: a.role,
     q1: a.q1, q2: a.q2, q3: a.q3, q4: a.q4, q5: a.q5, q6: a.q6, q7: a.q7,
     experience: n(a.experience), availability: n(a.availability), reliability: n(a.reliability), skills: n(a.skills), attitude: n(a.attitude), leadership: n(a.leadership),
-    total: job.row['Total'], out_of: job.row['Out of'], decision: a.decision, pay: a.pay, flags: a.flags, best: a.best, next_step: a.next };
+    total: job.row['Total'], out_of: job.row['Out of'], decision: a.decision, pay: a.pay, flags: a.flags, best: a.best, next_step: a.next, send_to: a.send_to || null };
   for (let tryN = 0; tryN < 3; tryN++) {
     const { error } = await sb.from('scores').insert(rec);
     if (!error || error.code === '23505') {          // 23505 = already saved on an earlier try
