@@ -74,6 +74,17 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 .lock{max-width:360px;margin:16vh auto;background:var(--card);border-radius:14px;padding:24px;text-align:center}
 .hide{display:none!important}
 #scoresBox,.slot{scroll-margin-top:72px}
+.lhead{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.lrow{padding:12px 16px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.lrow.now{border-left-color:var(--gold);background:rgba(232,185,49,.07)}
+.lrow.sent{opacity:.6}
+.lrow .who{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.lrow .who b{font-size:15px}.lrow .who small{color:var(--muted);font-size:12px;display:block}
+.lnum{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;min-width:84px}
+.lbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lbtns .btn{min-height:38px;padding:6px 12px;font-size:13px}
+.lbtns .btn.done{border-color:var(--green);color:#5BD083}
+.p-w{background:rgba(189,184,174,.15);color:var(--muted)}
 
 @media (max-width:860px){
   .wrap{padding:14px 12px 40px}
@@ -125,6 +136,7 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 <div class="stats" id="stats"></div>
 <div class="bar">
 <div class="tabs">
+<button class="tab" data-v="line">Line today</button>
 <button class="tab on" data-v="all">Everyone</button>
 <button class="tab" data-v="rsvp">RSVP only</button>
 <button class="tab" data-v="in">Checked in</button>
@@ -256,6 +268,7 @@ function subscribe() {
       if (!RAW) return; const row = mapS(p.new);
       const pend = PENDING.find(j => j.answers.client_id === row.client_id); if (pend) PENDING.splice(PENDING.indexOf(pend), 1);
       add('scores', row, '_id'); store.set('bandoDataSB', JSON.stringify(RAW)); apply();
+      if (!pend) { ping(); toast((row['Interviewer'] || 'Scorecard') + ' finished ' + (row['Candidate name'] || '') + '. Text the next person.'); }
     })
     .subscribe(st => { if (st === 'SUBSCRIBED') { live('Live'); load(true).catch(() => {}); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') sync('Reconnecting…'); });
 }
@@ -295,7 +308,12 @@ byR[r['ID']] = p;
 for (const k of keys) byKey[k] = p;
 }
   for (const i of d.intake) {
-    const linked = i['Linked RSVP'] && byR[i['Linked RSVP']];
+    // Link a check-in to its RSVP by the RSVP link, or else by phone, email or name.
+    const ph = String(i['Phone'] || '').replace(/\D/g, '').slice(-10);
+    const em = String(i['Email'] || '').trim().toLowerCase();
+    const nm = String(i['Full name'] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const linked = (i['Linked RSVP'] && byR[i['Linked RSVP']])
+      || [ph.length === 10 && 'p:' + ph, em && 'e:' + em, nm && 'n:' + nm].filter(Boolean).map(k => byKey[k]).find(Boolean);
     if (linked) { linked.intake = i; linked.checkin = i['ID']; continue; }
     people.push({ id: i['ID'], checkin: i['ID'], name: i['Full name'], phone: i['Phone'], email: i['Email'], role: i['Roles'], when: i['Submitted'], rsvp: null, intake: i });
   }
@@ -309,6 +327,63 @@ for (const k of keys) byKey[k] = p;
 
 const decisionPill = s => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass' }[s['Decision']] || 'p-cb');
 
+// ---- Line today: who to text next ----
+// Today's check-ins with no scorecard from today. RSVPs go first, then walk-ins, each in check-in order.
+// "Texted" and "Left" are saved on this device only (the person sending the texts).
+const etDay = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
+const LSTATE = (() => { try { return JSON.parse(store.get('bandoLine') || '{}'); } catch (e) { return {}; } })();
+const lget = (id, k) => !!(LSTATE[id] && LSTATE[id][k]);
+function lset(id, k, v) { LSTATE[id] = { ...(LSTATE[id] || {}), [k]: v }; store.set('bandoLine', JSON.stringify(LSTATE)); }
+function lineList() {
+  const today = etDay(new Date());
+  return DATA.filter(p => p.intake && etDay(p.intake['Submitted']) === today && !lget(p.checkin, 'left')
+      && !p.scores.some(s => etDay(s['Submitted']) === today))
+    .sort((a, b) => (b.rsvp ? 1 : 0) - (a.rsvp ? 1 : 0) || new Date(a.intake['Submitted']) - new Date(b.intake['Submitted']));
+}
+const firstName = p => String(p.name || '').trim().split(/\s+/)[0] || 'there';
+const lineText = p => 'Hi ' + firstName(p) + ", it's The Bando ATL. You're up next for your interview. Please come to the front door now and show your check-in number " + p.checkin + '. See you in a minute!';
+async function copy(t, label) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const x = el('textarea'); x.value = t; document.body.append(x); x.select(); try { document.execCommand('copy'); } catch (e2) {} x.remove(); }
+  toast(label + ' copied');
+}
+function renderLine(q) {
+  const box = $('#list'); box.textContent = '';
+  const all = lineList();
+  const list = all.filter(p => !q || [p.name, p.phone, p.role, p.checkin].join(' ').toLowerCase().includes(q));
+  const head = el('div', 'lhead');
+  head.append(el('b', null, all.length + ' waiting · '), document.createTextNode('Text the top 2 so the next person is always ready. People drop off the line when Darius or Terry saves their scorecard. '));
+  const gv = el('a', null, 'Open Google Voice ↗'); gv.href = 'https://voice.google.com/u/0/messages'; gv.target = '_blank'; gv.rel = 'noopener'; gv.style.color = 'var(--gold)';
+  head.append(gv); box.append(head);
+  if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one waiting right now.' : 'Loading…')); return; }
+  let untexted = 0;
+  list.forEach((p, n) => {
+    const sent = lget(p.checkin, 'texted');
+    const now = !sent && n < 2 && !q;
+    const r = el('div', 'lrow' + (now ? ' now' : '') + (sent ? ' sent' : ''));
+    const who = el('div', 'who');
+    const left = el('div'); left.style.cssText = 'display:flex;gap:12px;align-items:center;min-width:0';
+    const info = el('div'); info.append(el('b', null, p.name || '(no name)'), el('small', null, [p.role, p.phone, 'in at ' + fmtDate(p.intake['Submitted']).split(', ').pop()].filter(Boolean).join(' · ')));
+    left.append(el('span', 'lnum', p.checkin), info);
+    const tags = el('div'); tags.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
+    if (now) tags.append(el('span', 'pill p-cb', 'TEXT NOW'));
+    tags.append(el('span', 'pill ' + (p.rsvp ? 'p-rsvp' : 'p-w'), p.rsvp ? 'RSVP' : 'Walk-in'));
+    who.append(left, tags); who.addEventListener('click', () => open(p));
+    const btns = el('div', 'lbtns');
+    const b = (t, cls, fn) => { const x = el('button', 'btn' + (cls ? ' ' + cls : ''), t); x.type = 'button'; x.addEventListener('click', fn); btns.append(x); };
+    b('Copy number', '', () => copy(String(p.phone || '').replace(/[^\d+]/g, ''), 'Number'));
+    b('Copy text', now ? 'gold' : '', () => copy(lineText(p), 'Text'));
+    b(sent ? 'Texted ✓' : 'Mark texted', sent ? 'done' : '', () => { lset(p.checkin, 'texted', !sent); render(); });
+    b('Left / no-show', '', () => { lset(p.checkin, 'left', true); render(); toast(p.name + ' removed from the line'); });
+    r.append(who, btns); box.append(r);
+  });
+}
+// A short beep plus a toast when a scorecard comes in, so the texter knows the line moved.
+function ping() {
+  try { const c = ping.c || (ping.c = new (window.AudioContext || window.webkitAudioContext)()); const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
+}
+
 function render() {
   const q = $('#q').value.trim().toLowerCase();
   const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') : /Dec 15/.test(p.fair || '')))
@@ -317,6 +392,7 @@ function render() {
   const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
   n(DATA.length, 'Total'); n(DATA.filter(p => p.rsvp).length, 'RSVPs'); n(DATA.filter(p => p.intake).length, 'Checked in');
   n(DATA.filter(p => p.scores.some(s => s['Decision'] === 'Hire now')).length, 'Hire now');
+  if (VIEW === 'line') return renderLine(q);
   const box = $('#list'); box.textContent = '';
   if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one here yet.' : 'Loading…')); return; }
   for (const p of list) {
