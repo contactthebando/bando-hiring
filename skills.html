@@ -104,7 +104,7 @@ const STATIONS = {
   Cashier: { by: 'T Baby', key: '5 everything right, fast, no help · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it', sections: [
     { t: 'Test orders', s: 'Read these out like a customer. Ring into Square, never charge, clear the cart after.', items: [
       ['o1', '“Can I get the 8 piece Crack Wings, Crack plus Honey Butter?”', 'Right item, size and flavor.'],
-      ['o2', '“Let me get a Himothy with a Jerk glizzy, and a Crack Juice.”', 'Combo as a combo, Glizzy flavor, drink added.'],
+      ['o2', '“Let me get the 6 piece Breaded, Honey Hot, and a Crack Juice.”', 'Right style, size and flavor, drink added.'],
       ['o3', '“No Cap and Messy Fries. Oh, and can I pay cash?”', 'Both items right. Politely says we\'re card only.'],
       ['o4', '“Actually, change that to the 4SHO instead.”', 'Changes the order without starting over.']] },
     { t: 'What to watch', items: [
@@ -133,15 +133,15 @@ const STATIONS = {
       ['front', 'Tells the front', 'About wait times so the cashier can warn customers.'],
       ['low', 'Deals with the low wings', 'Lets the manager know and plans for running out.'],
       ['catchup', 'Has a plan to catch up', 'Batching same orders or moving someone to the fryer.']] }] },
-  Packer: { by: 'Jayden', key: '5 everything right, fast, caught the mistake · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it', sections: [
-    { t: 'The orders', s: 'Set up 3 orders with tickets. Order 3 is wrong on purpose: only 8 wings and no fry.', items: [
-      ['p1', '8 pc Crack Wings, Crack + BBQ, with fry', 'Watch speed and neatness.'],
-      ['p2', 'No Diddy + Crack Juice + 3 pc Deep Fried Oreos', 'Everything in the bag, drink upright.'],
-      ['p3', '12 pc Breaded Wings, Lemn Peppa, with fry', 'They count, notice it\'s short and missing the fry, and flag it.']] },
+  Packer: { by: 'Jayden', key: '5 everything right, fast, nothing missed · 4 small misses · 3 got there with help · 2 several mistakes · 1 couldn\'t do it', sections: [
+    { t: 'The orders', s: 'They pack the real 6 pc orders the cooks just made, 1 or 2 each depending on how many are ready. Write a ticket for each one.', items: [
+      ['p1', '6 pc wings with fry (from a cook check)', 'Watch speed and neatness.'],
+      ['p2', 'Second 6 pc order (only if there are enough)', 'Keeps two orders straight at once.'],
+      ['p3', 'Optional: one order short on purpose', 'Pull 2 wings or the fry. They count, notice and flag it before bagging.']] },
     { t: 'What to watch', items: [
       ['ticket', 'Checks each order against its ticket', 'Before packing, not after.'],
       ['count', 'Counts the wings', 'Doesn\'t eyeball it.'],
-      ['catch', 'Catches the mistake in order 3', 'Tells you instead of sending it out.'],
+      ['catch', 'Catches the short order', 'If you set one up. Tells you instead of sending it out.'],
       ['neat', 'Packs neatly', 'Heavy items at the bottom, nothing crushed, lids tight.'],
       ['label', 'Labels each bag', 'Name or order number.'],
       ['pace', 'Good pace', 'Without getting sloppy.'],
