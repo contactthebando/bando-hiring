@@ -61,6 +61,8 @@ dt{color:var(--muted);font-size:13px}dd{margin:0;white-space:pre-wrap;word-break
 .dots label{padding:9px 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .srow small{color:var(--muted);display:block;font-size:12px}
+.skip{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--ink);cursor:pointer}.skip input{width:18px;height:18px;accent-color:var(--gold)}
+.srow.off .seg{opacity:.35}
 .q{margin-bottom:12px}.q p{margin:0 0 6px;font-weight:600;font-size:14px}
 textarea{min-height:48px;resize:vertical}
 details.notes{background:var(--card2);border-radius:10px;padding:0 12px;margin:6px 0 4px}
@@ -512,8 +514,15 @@ function scoreForm(slot, p) {
     const tx = el('div'); tx.append(el('b', null, t), el('small', null, d));
     const seg = el('div', 'seg dots');
     for (let n = 1; n <= 5; n++) { const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = k; i.value = n; l.append(i, document.createTextNode(n)); seg.append(l); }
-    r.append(tx, seg); sc.append(r);
+    r.append(tx, seg);
+    if (k === 'skills') {   // only candidates Darius wants to consider go to a skills check
+      const sk = el('label', 'skip'); const cb = el('input'); cb.type = 'checkbox'; cb.name = 'noskills';
+      sk.append(cb, document.createTextNode(' Not sent to a skills check')); tx.append(sk);
+    }
+    sc.append(r);
   }
+  const skipped = () => E('noskills').checked;
+  const keysFor = L => AREAS.map(a => a[0]).filter(k => (L || k !== 'leadership') && !(k === 'skills' && skipped()));
   const setRole = () => { if (/Team Leader|Store Manager/.test(p.role || '')) E('role').value = 'Team Leader'; if (/Kitchen Director/.test(p.role || '')) E('role').value = 'Kitchen Director'; };
   const setWho = () => { const w = store.get('bandoWho'); if (w) E('interviewer').value = w; };
   setRole(); setWho();
@@ -522,8 +531,11 @@ function scoreForm(slot, p) {
     const L = lead();
     f.querySelector('.crewQ').classList.toggle('hide', L); f.querySelector('.leadQ').classList.toggle('hide', !L);
     f.querySelector('.srow[data-k="leadership"]').classList.toggle('hide', !L);
-    const keys = AREAS.map(a => a[0]).filter(k => L || k !== 'leadership');
-    const tot = keys.reduce((s, k) => s + Number(E(k).value || 0), 0), out = keys.length * 5, pass = L ? 24 : 18;
+    const sr = f.querySelector('.srow[data-k="skills"]');
+    sr.querySelectorAll('.seg input').forEach(i => { i.disabled = skipped(); if (skipped()) i.checked = false; });
+    sr.classList.toggle('off', skipped());
+    const keys = keysFor(L);
+    const tot = keys.reduce((s, k) => s + Number(E(k).value || 0), 0), out = keys.length * 5, pass = Math.ceil(out * (L ? 0.8 : 0.72));
     f.querySelector('.tot').textContent = tot + ' / ' + out;
     const tag = f.querySelector('.tag'); const all = keys.every(k => E(k).value);
     tag.textContent = all ? (tot >= pass ? 'Hire-now range' : 'Below ' + pass) : '';
@@ -535,8 +547,8 @@ function scoreForm(slot, p) {
   f.addEventListener('submit', ev => {
     ev.preventDefault(); const m = f.querySelector('.sm');
     if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
-    const L = lead(), keys = AREAS.map(a => a[0]).filter(k => L || k !== 'leadership');
-    if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line.'; return; }
+    const L = lead(), keys = keysFor(L);
+    if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line, or tick "Not sent to a skills check".'; return; }
     if (!E('decision').value) { m.textContent = 'Pick Hire now, Callback or Pass.'; return; }
     const px = L ? 'l' : 'c';
     const a = { client_id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()), id: p.checkin || p.id, name: p.name, role: E('role').value, interviewer: E('interviewer').value, decision: E('decision').value,
@@ -547,7 +559,7 @@ function scoreForm(slot, p) {
     // Show it right away; send to Google in the background.
     const row = { client_id: a.client_id, 'Candidate ID': a.id, 'Submitted': new Date().toISOString(), 'Interviewer': a.interviewer, 'Candidate name': a.name, 'Role': a.role,
       'Q1': a.q1, 'Q2': a.q2, 'Q3': a.q3, 'Q4': a.q4, 'Q5': a.q5, 'Q6': a.q6, 'Q7': a.q7,
-      'Experience': a.experience, 'Availability': a.availability, 'Reliability': a.reliability, 'Skills check': a.skills, 'Attitude & fit': a.attitude, 'Leadership': a.leadership || '',
+      'Experience': a.experience, 'Availability': a.availability, 'Reliability': a.reliability, 'Skills check': a.skills || '', 'Attitude & fit': a.attitude, 'Leadership': a.leadership || '',
       'Total': tot, 'Out of': keys.length * 5, 'Decision': a.decision, 'Pay asked': a.pay, 'Red flags': a.flags, 'Best thing': a.best, 'Next step': a.next };
     const job = { row, answers: a, failed: false };
     PENDING.push(job);
