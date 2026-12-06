@@ -511,9 +511,13 @@ function prefill(f, p) {
   if (!f || !p) return;
   const sk = (p.skills || []).filter(k => k.station !== 'Leadership').pop(), ld = (p.skills || []).filter(k => k.station === 'Leadership').pop();
   const set = (name, v) => { const r = f.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r && !f.querySelector('input[name="' + name + '"]:checked')) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } };
-  if (sk) { const nb = f.elements['noskills']; if (nb && nb.checked) { nb.checked = false; nb.dispatchEvent(new Event('change', { bubbles: true })); } set('skills', sk.score); }
-  if (ld) set('leadership', ld.score);
+  const nb = f.elements['noskills'];
+  if (sk) { if (nb && nb.checked) { nb.checked = false; nb.dispatchEvent(new Event('change', { bubbles: true })); } set('skills', sk.score); }
+  // Leadership check only (no cook, cashier or packer check): nothing to put in the skills line.
+  else if (ld && nb && !nb.checked && !f.querySelector('input[name="skills"]:checked')) { nb.checked = true; nb.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (ld) { const rr = f.querySelector('input[name="role"][value="Team Leader"]'); if (rr && E_role(f) === 'Crew Member') { rr.checked = true; rr.dispatchEvent(new Event('change', { bubbles: true })); } set('leadership', ld.score); }
 }
+const E_role = f => (f.querySelector('input[name="role"]:checked') || {}).value;
 function prefillOpen() { if (CUR) { drawSkills(CUR); prefill(document.querySelector('form.sf'), CUR); } }
 
 function refreshScores(p) {
