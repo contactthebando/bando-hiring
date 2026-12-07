@@ -309,8 +309,17 @@ $('#refresh').addEventListener('click', () => load().then(() => toast('Updated')
 $('#q').addEventListener('input', renderList);
 setInterval(() => { if (!CUR && document.visibilityState === 'visible' && !$('#app').classList.contains('hide')) load().catch(() => {}); }, 10000);
 // Inside the dashboard: no own header or Lock button (Lock there would log the dashboard out too).
-if (new URLSearchParams(location.search).has('embed')) { const h = document.querySelector('#app > header'); if (h) h.style.display = 'none'; document.body.style.background = 'transparent'; }
-sb.auth.getSession().then(({ data }) => { if (data.session) showApp(); });
+// Inside the dashboard there is no passcode screen: it uses the dashboard's staff login.
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) {
+  const h = document.querySelector('#app > header'); if (h) h.style.display = 'none';
+  document.body.style.background = 'transparent';
+  $('#lock').classList.add('hide');
+}
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) return showApp();
+  if (EMBED) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:24px;color:#BDB8AE;text-align:center">Unlock the dashboard with the staff passcode, then open this tab again.</p>'); }
+});
 </script>
 </body>
 </html>
