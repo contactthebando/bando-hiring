@@ -308,6 +308,8 @@ $('#logout').addEventListener('click', async () => { await sb.auth.signOut().cat
 $('#refresh').addEventListener('click', () => load().then(() => toast('Updated')).catch(() => toast('Could not load.')));
 $('#q').addEventListener('input', renderList);
 setInterval(() => { if (!CUR && document.visibilityState === 'visible' && !$('#app').classList.contains('hide')) load().catch(() => {}); }, 10000);
+// Inside the dashboard: no own header or Lock button (Lock there would log the dashboard out too).
+if (new URLSearchParams(location.search).has('embed')) { const h = document.querySelector('#app > header'); if (h) h.style.display = 'none'; document.body.style.background = 'transparent'; }
 sb.auth.getSession().then(({ data }) => { if (data.session) showApp(); });
 </script>
 </body>
