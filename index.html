@@ -90,6 +90,10 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 .lbtns .btn{min-height:38px;padding:6px 12px;font-size:13px}
 .lbtns .btn.done{border-color:var(--green);color:#5BD083}
 .p-w{background:rgba(189,184,174,.15);color:var(--muted)}
+.p-late{background:rgba(215,38,61,.16);color:#F07A8A}
+.whead{padding:12px 16px;background:var(--card2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.whead b{font-size:15px}.whead small{color:var(--muted);font-size:12px;display:block}.whead .cnt{font-weight:700;color:var(--gold);white-space:nowrap}
+.wsub{padding:8px 16px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
 
 @media (max-width:860px){
   .wrap{padding:14px 12px 40px}
@@ -141,6 +145,7 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 <div class="stats" id="stats"></div>
 <div class="bar">
 <div class="tabs">
+<button class="tab" data-v="waves">Waves</button>
 <button class="tab" data-v="line">Line today</button>
 <button class="tab" data-v="decide">To decide</button>
 <button class="tab on" data-v="all">Everyone</button>
@@ -306,6 +311,33 @@ function apply() {
 
 const fmtDate = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 
+// ---- Dec 15 arrival waves ----
+// The wave times John sent candidates. Each invited person is matched to their wave by email or name.
+// This page is public, so the roster is stored as short codes (a hash of the email or name), never the emails themselves.
+// Each code maps to wave*100 + their number on the roster, e.g. 107 = wave 1, person 7.
+const FAIR_DAY = '2026-12-15';
+const WAVES = [
+  { n: 1, start: '11:00', end: '11:30', label: '11:00–11:30 AM', note: 'Leadership' },
+  { n: 2, start: '11:45', end: '12:15', label: '11:45 AM–12:15 PM' },
+  { n: 3, start: '12:30', end: '13:00', label: '12:30–1:00 PM' },
+  { n: 4, start: '13:15', end: '13:45', label: '1:15–1:45 PM' },
+  { n: 5, start: '14:00', end: '14:30', label: '2:00–2:30 PM' }
+];
+const WAVE_OF = {"ca2bad54":101,"c5da86dd":101,"27a8c5e2":102,"c8689b2a":102,"2b1fe245":103,"a4813d23":103,"12108e6b":104,"493ef41d":104,"cb1ee07e":105,"9fd414f1":105,"d54b3aee":106,"ff8dc937":106,"bcc19cdd":107,"4db30a6a":107,"e8062d6c":108,"7b0bc0f2":108,"efc1fce0":109,"d5c5a3bb":109,"9afb3cc6":110,"90f52a7e":110,"046c39ac":111,"47ba1aa8":111,"d469647d":112,"132fdeda":112,"4cbced39":113,"1401aafd":113,"10272905":114,"a40539ba":114,"b0788718":115,"88dc771c":115,"f06218de":201,"f8b2d0aa":201,"24e24b01":202,"96eb51e4":202,"e41fef1b":203,"ccc20189":203,"1c73f540":204,"2b504da2":204,"d110cdca":205,"a7c41531":205,"e59fe0cc":206,"a8c9fc05":206,"d749b3a7":207,"e830878a":207,"cd0e4299":208,"5168c185":208,"8972de25":209,"5d2e18a1":209,"e61137e3":210,"eea698b6":210,"823411b2":211,"e0ec138e":211,"65cf1205":212,"0ea20f8b":212,"27d36cb2":213,"123bca0e":213,"8fe38363":214,"b107d4eb":214,"c4cfbc50":215,"52714456":215,"2bf3cde1":216,"d22d0ebf":216,"ad8c3535":217,"1134aa7d":217,"df8a5477":218,"b26dca37":218,"e9f92868":219,"714ab81d":219,"75dcabf5":301,"8a7346b4":301,"ec245072":302,"c6b65b96":302,"c66f75af":303,"437b9a5d":303,"38506e82":304,"294aaeba":304,"6137839b":305,"cfaa1953":305,"9ea10f25":306,"5829aa4e":306,"4fa7300a":307,"4f6715ea":307,"83e96f1d":308,"570769ad":308,"1d1cfaa6":309,"1b183066":309,"28df36df":310,"dabdd95f":310,"f77a54f4":311,"1585fe6a":311,"1ee81214":312,"c0eea673":312,"59720064":313,"ebde972f":313,"b691da8f":314,"517db1b2":314,"1960df2a":315,"cd1c1ced":315,"1639df3a":316,"cd79437a":316,"0a40d04c":317,"4ab79946":317,"28e2774c":318,"73b659d7":318,"a15769f6":401,"34ab5449":401,"fe1f401b":402,"ec3e6f37":402,"5f429c0e":403,"70c862fd":403,"2b79eef0":404,"33cbcd1e":404,"7a82a8ba":405,"a6dd80af":405,"a7f1e265":406,"8c309067":406,"98d3f332":407,"28ad0312":407,"aa0fabda":408,"73277e84":408,"2093af64":409,"3c09c4f4":409,"b51ae923":410,"9b2c6bdd":410,"2ab2c0a0":411,"bb2c3ef6":411,"ab1a4424":412,"54a792dd":412,"1386b398":413,"4498b05f":413,"82b4aa3e":414,"d6c80b94":414,"fc935305":415,"b7dba804":415,"5a0ae577":416,"c5319181":416,"1de2a168":501,"0f5c1307":501,"761e4fdb":502,"7b577383":502,"8041bcf2":503,"b66e0782":503,"d8eed5f0":504,"21e1ea4e":504,"74743101":505,"f51b0425":505,"5471c00a":505,"1dd15bab":506,"a74d7577":506,"4f5a1305":507,"fce1d461":507,"01b61584":508,"752a5277":508,"4fe937b9":509,"2e65c2bc":509,"b0b1f2bf":510,"c0fc9060":510,"731030f2":511,"57189a7c":511,"9d473277":512,"a290aa8f":512,"b1169b90":513,"8191c538":513,"0bff17d3":514,"72e3f754":514,"1821e1aa":515,"da07d7f1":515,"2bb76141":516,"cabc9a5c":516,"3d401b27":517,"93f9c756":517,"20439869":518,"ca494c26":518,"4e27774b":519,"b550d8b5":519,"d7c1236c":520,"b2f5a8ff":520,"a4a0f2c6":521,"c203fcca":521,"3f9f1228":522,"dcbc6e36":522,"f3aa533b":523,"f3682de4":523,"0cc793fb":524,"d2a7c6f2":524,"3cc4d3a2":525,"3406e6ee":525,"76666eef":526,"a3f22f05":526,"72cba0fb":527,"9aea9c74":527,"86fb19d2":528,"55b947b6":528};
+const WAVE_INVITED = WAVES.map(w => new Set(Object.values(WAVE_OF).filter(v => Math.floor(v / 100) === w.n)).size);
+const fnv = s => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const normName = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function rosterSpot(p) {
+  const emails = [p.email, p.rsvp && p.rsvp['Email'], p.intake && p.intake['Email']].map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+  const names = [p.name, p.intake && p.intake['Full name'], p.rsvp && (p.rsvp['First name'] + ' ' + p.rsvp['Last name'])].map(normName).filter(Boolean);
+  for (const k of emails.map(e => 'e:' + e).concat(names.map(n => 'n:' + n))) { const v = WAVE_OF[fnv(k)]; if (v) return v; }
+  return 0;
+}
+// Eastern time as "HH:MM" (24-hour), to compare with wave times.
+const etTime = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); };
+// A walk-in is lined up with the wave they arrived during (or the next one).
+const slotOf = t => (WAVES.find(w => t <= w.end) || { n: 6 }).n;
+
 function build(d) {
   const people = [], byR = {};
   // Same person submitting more than once (matched by phone, email or name) shows as one card.
@@ -345,6 +377,7 @@ for (const k of keys) byKey[k] = p;
     p.scores = d.scores.filter(s => keys.includes(String(s['Candidate ID'])));
     p.skills = (d.skills || []).filter(s => keys.includes(String(s.candidate_id)));
     p.decisions = (d.decisions || []).filter(s => keys.includes(String(s.candidate_id)));
+    p.spot = rosterSpot(p); p.wave = Math.floor(p.spot / 100);
   }
   people.sort((a, b) => new Date(b.when) - new Date(a.when));
   return people;
@@ -372,7 +405,7 @@ function stage(p) {
 const stagePill = st => 'pill ' + ({ 'Hire now': 'p-hire', 'Pass': 'p-pass', 'Ready to decide': 'p-ready', 'Waiting on skills': 'p-wait' }[st] || 'p-cb');
 
 // ---- Line today: who to text next ----
-// Today's check-ins with no scorecard from today. RSVPs go first, then walk-ins, each in check-in order.
+// Today's check-ins with no scorecard from today, wave by wave, each in check-in order.
 // "Texted" and "Left" are saved on this device only (the person sending the texts).
 const etDay = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
 const LSTATE = (() => { try { return JSON.parse(store.get('bandoLine') || '{}'); } catch (e) { return {}; } })();
@@ -382,8 +415,10 @@ function lineList() {
   const today = etDay(new Date());
   return DATA.filter(p => p.intake && etDay(p.intake['Submitted']) === today && !lget(p.checkin, 'left')
       && !p.scores.some(s => etDay(s['Submitted']) === today))
-    .sort((a, b) => (b.rsvp ? 1 : 0) - (a.rsvp ? 1 : 0) || new Date(a.intake['Submitted']) - new Date(b.intake['Submitted']));
+    .sort((a, b) => lineWave(a) - lineWave(b) || (b.wave ? 1 : 0) - (a.wave ? 1 : 0) || new Date(a.intake['Submitted']) - new Date(b.intake['Submitted']));
 }
+// Wave 1 goes first, then wave 2, and so on. Walk-ins slot in with the wave they arrived during, after that wave's invited people.
+const lineWave = p => p.wave || slotOf(etTime(p.intake['Submitted']));
 const firstName = p => String(p.name || '').trim().split(/\s+/)[0] || 'there';
 const lineText = p => 'Hi ' + firstName(p) + ", it's The Bando ATL. You're up next for your interview. Please come to the front door now and show your check-in number " + p.checkin + '. See you in a minute!';
 async function copy(t, label) {
@@ -407,11 +442,11 @@ function renderLine(q) {
     const r = el('div', 'lrow' + (now ? ' now' : '') + (sent ? ' sent' : ''));
     const who = el('div', 'who');
     const left = el('div'); left.style.cssText = 'display:flex;gap:12px;align-items:center;min-width:0';
-    const info = el('div'); info.append(el('b', null, p.name || '(no name)'), el('small', null, [p.role, p.phone, 'in at ' + fmtDate(p.intake['Submitted']).split(', ').pop()].filter(Boolean).join(' · ')));
+    const info = el('div'); info.append(el('b', null, p.name || '(no name)'), el('small', null, [p.wave && 'Wave ' + p.wave, p.role, p.phone, 'in at ' + fmtDate(p.intake['Submitted']).split(', ').pop()].filter(Boolean).join(' · ')));
     left.append(el('span', 'lnum', p.checkin), info);
     const tags = el('div'); tags.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
     if (now) tags.append(el('span', 'pill p-cb', 'TEXT NOW'));
-    tags.append(el('span', 'pill ' + (p.rsvp ? 'p-rsvp' : 'p-w'), p.rsvp ? 'RSVP' : 'Walk-in'));
+    tags.append(el('span', 'pill ' + (p.wave ? 'p-rsvp' : 'p-w'), p.wave ? 'Wave ' + p.wave : p.rsvp ? 'RSVP' : 'Walk-in'));
     who.append(left, tags); who.addEventListener('click', () => open(p));
     const btns = el('div', 'lbtns');
     const b = (t, cls, fn) => { const x = el('button', 'btn' + (cls ? ' ' + cls : ''), t); x.type = 'button'; x.addEventListener('click', fn); btns.append(x); };
@@ -428,9 +463,63 @@ function ping() {
     o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
 }
 
+const inOn = (p, day) => !!p.intake && etDay(p.intake['Submitted']) === day;
+
+// ---- Waves: who is expected and who is here, wave by wave ----
+function renderWaves(q) {
+  const box = $('#list'); box.textContent = '';
+  if (!RAW) { box.append(el('p', 'empty', 'Loading…')); return; }
+  const today = etDay(new Date()), now = etTime(new Date());
+  const here = p => inOn(p, today);
+  const match = p => !q || [p.name, p.phone, p.role, p.email, p.checkin].join(' ').toLowerCase().includes(q);
+  const groups = WAVES.map(() => ({ in: [], out: [] })), walk = [], seen = new Set();
+  // People who checked in today go first, so a check-in that didn't link to its RSVP still counts that person as here.
+  const ordered = DATA.slice().sort((a, b) => (here(b) ? 1 : 0) - (here(a) ? 1 : 0));
+  for (const p of ordered) {
+    if (!p.spot) { if (here(p)) walk.push(p); continue; }
+    if (seen.has(p.spot)) continue; seen.add(p.spot);
+    groups[p.wave - 1][here(p) ? 'in' : 'out'].push(p);
+  }
+  const t = p => new Date(p.intake['Submitted']);
+  const totalIn = groups.reduce((a, g) => a + g.in.length, 0), invited = WAVE_INVITED.reduce((a, b) => a + b, 0);
+  const head = el('div', 'lhead');
+  head.append(el('b', null, totalIn + ' of ' + invited + ' invited are here · ' + walk.length + ' walk-in' + (walk.length === 1 ? '' : 's') + '. '),
+    document.createTextNode(today === FAIR_DAY ? 'Updates live as people scan the check-in QR.' : 'Check-ins shown are from today. On Dec 15 this fills in live.'));
+  box.append(head);
+  const row = (p, sub, pill) => {
+    const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
+    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, sub.filter(Boolean).join(' · ')));
+    b.append(left, pill); b.addEventListener('click', () => open(p)); box.append(b);
+  };
+  WAVES.forEach((w, n) => {
+    const g = groups[n], ins = g.in.filter(match).sort((a, b) => t(a) - t(b)), outs = g.out.filter(match).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (q && !ins.length && !outs.length) return;
+    const live = today === FAIR_DAY && now >= w.start && now <= w.end, over = today === FAIR_DAY && now > w.end;
+    const h = el('div', 'whead'); const l = el('div');
+    l.append(el('b', null, 'Wave ' + w.n + ' · ' + w.label + (w.note ? ' · ' + w.note : '')), el('small', null, live ? 'Arriving now' : over ? 'Window closed' : ''));
+    h.append(l, el('span', 'cnt', g.in.length + ' of ' + WAVE_INVITED[n] + ' here')); box.append(h);
+    for (const p of ins) {
+      const at = etTime(p.intake['Submitted']), late = at > w.end, early = at < w.start, sg = stage(p);
+      row(p, [p.checkin, p.role, 'in at ' + fmtDate(p.intake['Submitted']).split(', ').pop()],
+        sg.status ? el('span', stagePill(sg.status), sg.status) : el('span', 'pill ' + (late ? 'p-late' : 'p-in'), late ? 'Late' : early ? 'Here · early' : 'Here'));
+    }
+    if (outs.length) {
+      box.append(el('div', 'wsub', 'Not here yet (' + outs.length + ')'));
+      for (const p of outs) row(p, [p.role, p.phone], el('span', 'pill ' + (over ? 'p-wait' : 'p-rsvp'), over ? 'Not here' : 'Expected'));
+    }
+  });
+  const ws = walk.filter(match).sort((a, b) => t(a) - t(b));
+  if (ws.length || !q) {
+    const h = el('div', 'whead'); const l = el('div');
+    l.append(el('b', null, 'Walk-ins'), el('small', null, 'Checked in today, not on the wave list'));
+    h.append(l, el('span', 'cnt', String(walk.length))); box.append(h);
+    for (const p of ws) { const sg = stage(p); row(p, [p.checkin, p.role, 'in at ' + fmtDate(p.intake['Submitted']).split(', ').pop()], sg.status ? el('span', stagePill(sg.status), sg.status) : el('span', 'pill p-w', p.rsvp ? 'RSVP · no wave' : 'Walk-in')); }
+  }
+}
+
 function render() {
   const q = $('#q').value.trim().toLowerCase();
-  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'decide' ? /Ready to decide|Waiting on skills/.test(stage(p).status || '') : VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') : /Dec 15/.test(p.fair || '')))
+  const list = DATA.filter(p => VIEW === 'all' || (VIEW === 'decide' ? /Ready to decide|Waiting on skills/.test(stage(p).status || '') : VIEW === 'rsvp' ? !p.intake : VIEW === 'in' ? !!p.intake : VIEW === 'd8' ? /Dec 8\b/.test(p.fair || '') || inOn(p, '2026-12-08') : /Dec 15/.test(p.fair || '') || inOn(p, FAIR_DAY) || !!p.wave))
     .filter(p => !q || [p.name, p.phone, p.role, p.email, p.id, p.checkin].join(' ').toLowerCase().includes(q));
   const st = $('#stats'); st.textContent = '';
   const n = (b, s) => { const x = el('div', 'stat'); x.append(el('b', null, b), el('span', null, s)); st.append(x); };
@@ -438,11 +527,12 @@ function render() {
   n(DATA.filter(p => stage(p).status === 'Hire now').length, 'Hire now');
   if (VIEW === 'decide') list.sort((a, b) => (stage(a).status === 'Ready to decide' ? 0 : 1) - (stage(b).status === 'Ready to decide' ? 0 : 1));
   if (VIEW === 'line') return renderLine(q);
+  if (VIEW === 'waves') return renderWaves(q);
   const box = $('#list'); box.textContent = '';
   if (!list.length) { box.append(el('p', 'empty', !RAW ? 'Loading…' : VIEW === 'decide' ? 'No one waiting on a decision.' : 'No one here yet.')); return; }
   for (const p of list) {
     const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
-    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.role, p.fair && ('RSVP: ' + p.fair), p.subs > 1 && ('sent ' + p.subs + 'x')].filter(Boolean).join(' · ')));
+    const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, [p.checkin || p.id, p.wave && 'Wave ' + p.wave, p.role, p.fair && ('RSVP: ' + p.fair), p.subs > 1 && ('sent ' + p.subs + 'x')].filter(Boolean).join(' · ')));
     const sg = stage(p);
     const pill = sg.status ? el('span', stagePill(sg.status), sg.status + (sg.want && sg.want.length ? ' · ' + sg.total + '/' + sg.out : ''))
       : el('span', 'pill ' + (p.intake ? 'p-in' : 'p-rsvp'), p.intake ? 'Checked in' : 'RSVP');
@@ -719,6 +809,8 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   if (skills) { const f = $('#skillsFrame'); if (!f.src) f.src = 'skills.html?embed=1'; return; }
   VIEW = b.dataset.v; render();
 }));
+// On the Dec 15 fair day the dashboard opens on Waves.
+if (new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) === FAIR_DAY) { VIEW = 'waves'; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.v === 'waves')); }
 // Backup check every 20 seconds in case the live connection drops.
 setInterval(() => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); }, 20000);
 document.addEventListener('visibilitychange', () => { if (KEY && RAW && document.visibilityState === 'visible') load(true).catch(() => {}); });
