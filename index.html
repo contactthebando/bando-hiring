@@ -328,8 +328,11 @@ const WAVE_OF = {"ca2bad54":101,"c5da86dd":101,"27a8c5e2":102,"c8689b2a":102,"2b
 const WAVE_INVITED = WAVES.map(w => new Set(Object.values(WAVE_OF).filter(v => Math.floor(v / 100) === w.n)).size);
 const fnv = s => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 const normName = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+// Two names belong to the same person if any part matches (Tim / Timothy, Effs / Effd share a first name).
+const sameName = (a, b) => { const w = x => normName(x).split(' ').filter(v => v.length > 1); const A = w(a), B = w(b); return !A.length || !B.length || A.some(x => B.some(y => x.startsWith(y) || y.startsWith(x))); };
 function rosterSpot(p) {
-  const emails = [p.email, p.rsvp && p.rsvp['Email'], p.intake && p.intake['Email']].map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+  // A check-in with no application is matched by name only (its email may be a friend's).
+  const emails = (p.rsvp ? [p.email, p.rsvp['Email'], p.intake && p.intake['Email']] : []).map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
   const names = [p.name, p.intake && p.intake['Full name'], p.rsvp && (p.rsvp['First name'] + ' ' + p.rsvp['Last name'])].map(normName).filter(Boolean);
   for (const k of emails.map(e => 'e:' + e).concat(names.map(n => 'n:' + n))) { const v = WAVE_OF[fnv(k)]; if (v) return v; }
   return 0;
@@ -370,7 +373,8 @@ for (const k of keys) byKey[k] = p;
     const nm = String(i['Full name'] || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const linked = (i['Linked RSVP'] && byR[i['Linked RSVP']])
       || [ph.length === 10 && 'p:' + ph, em && 'e:' + em, nm && 'n:' + nm].filter(Boolean).map(k => byKey[k]).find(Boolean);
-    if (linked) { linked.intake = i; linked.checkin = i['ID']; continue; }
+    // Only link when the names agree. Someone who checks in on a friend's phone or email stays their own card.
+    if (linked && sameName(i['Full name'], linked.name)) { linked.intake = i; linked.checkin = i['ID']; continue; }
     people.push({ id: i['ID'], checkin: i['ID'], name: i['Full name'], phone: i['Phone'], email: i['Email'], role: i['Roles'], when: i['Submitted'], rsvp: null, intake: i });
   }
   for (const p of people) {
