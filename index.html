@@ -93,7 +93,8 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 .p-late{background:rgba(215,38,61,.16);color:#F07A8A}
 .whead{padding:12px 16px;background:var(--card2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .whead b{font-size:15px}.whead small{color:var(--muted);font-size:12px;display:block}.whead .cnt{font-weight:700;color:var(--gold);white-space:nowrap}
-.wsub{padding:8px 16px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.row.wr{padding:8px 16px}.row.wr b{font-size:14px}
+.wsub{display:block;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:8px 16px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
 
 @media (max-width:860px){
   .wrap{padding:14px 12px 40px}
@@ -170,8 +171,8 @@ details.notes>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:4
 
 <template id="scoreTpl">
 <form class="sf">
-<h3>New scorecard <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500">optional · Terry and Darius can each save one</span></h3>
-<div class="q"><p>Scored by</p><div class="seg"><label><input type="radio" name="interviewer" value="Terry">Terry</label><label><input type="radio" name="interviewer" value="Darius">Darius</label></div></div>
+<h3>New scorecard <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500">optional · Terry, Darius and Mini can each save one</span></h3>
+<div class="q"><p>Scored by</p><div class="seg"><label><input type="radio" name="interviewer" value="Terry">Terry</label><label><input type="radio" name="interviewer" value="Darius">Darius</label><label><input type="radio" name="interviewer" value="Mini">Mini</label></div></div>
 <div class="q"><p>Role</p><div class="seg"><label><input type="radio" name="role" value="Crew Member" checked>Crew</label><label><input type="radio" name="role" value="Team Leader">Team Leader</label><label><input type="radio" name="role" value="Kitchen Director">Kitchen Dir.</label></div></div>
 <details class="notes">
 <summary>Interview questions &amp; notes</summary>
@@ -431,7 +432,7 @@ function renderLine(q) {
   const all = lineList();
   const list = all.filter(p => !q || [p.name, p.phone, p.role, p.checkin].join(' ').toLowerCase().includes(q));
   const head = el('div', 'lhead');
-  head.append(el('b', null, all.length + ' waiting · '), document.createTextNode('Text the top 2 so the next person is always ready. People drop off the line when Darius or Terry saves their scorecard. '));
+  head.append(el('b', null, all.length + ' waiting · '), document.createTextNode('Text the top 2 so the next person is always ready. People drop off the line when Darius, Terry or Mini saves their scorecard. '));
   const gv = el('a', null, 'Open Google Voice ↗'); gv.href = 'https://voice.google.com/u/0/messages'; gv.target = '_blank'; gv.rel = 'noopener'; gv.style.color = 'var(--gold)';
   head.append(gv); box.append(head);
   if (!list.length) { box.append(el('p', 'empty', RAW ? 'No one waiting right now.' : 'Loading…')); return; }
@@ -466,6 +467,7 @@ function ping() {
 const inOn = (p, day) => !!p.intake && etDay(p.intake['Submitted']) === day;
 
 // ---- Waves: who is expected and who is here, wave by wave ----
+const WOPEN = new Set(); // waves whose "Not here yet" list was tapped open or shut
 function renderWaves(q) {
   const box = $('#list'); box.textContent = '';
   if (!RAW) { box.append(el('p', 'empty', 'Loading…')); return; }
@@ -487,7 +489,7 @@ function renderWaves(q) {
     document.createTextNode(today === FAIR_DAY ? 'Updates live as people scan the check-in QR.' : 'Check-ins shown are from today. On Dec 15 this fills in live.'));
   box.append(head);
   const row = (p, sub, pill) => {
-    const b = el('button', 'row' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
+    const b = el('button', 'row wr' + (CUR && CUR.id === p.id ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
     const left = el('div'); left.append(el('b', null, p.name || '(no name)'), el('small', null, sub.filter(Boolean).join(' · ')));
     b.append(left, pill); b.addEventListener('click', () => open(p)); box.append(b);
   };
@@ -495,6 +497,9 @@ function renderWaves(q) {
     const g = groups[n], ins = g.in.filter(match).sort((a, b) => t(a) - t(b)), outs = g.out.filter(match).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     if (q && !ins.length && !outs.length) return;
     const live = today === FAIR_DAY && now >= w.start && now <= w.end, over = today === FAIR_DAY && now > w.end;
+    // Only the wave arriving now (or next) lists who is still missing; the rest fold into one line you can tap open.
+    const nextWave = (WAVES.find(x => today !== FAIR_DAY || now <= x.end) || {}).n;
+    const showOut = !!q || ((w.n === nextWave) !== WOPEN.has(w.n));
     const h = el('div', 'whead'); const l = el('div');
     l.append(el('b', null, 'Wave ' + w.n + ' · ' + w.label + (w.note ? ' · ' + w.note : '')), el('small', null, live ? 'Arriving now' : over ? 'Window closed' : ''));
     h.append(l, el('span', 'cnt', g.in.length + ' of ' + WAVE_INVITED[n] + ' here')); box.append(h);
@@ -504,8 +509,9 @@ function renderWaves(q) {
         sg.status ? el('span', stagePill(sg.status), sg.status) : el('span', 'pill ' + (late ? 'p-late' : 'p-in'), late ? 'Late' : early ? 'Here · early' : 'Here'));
     }
     if (outs.length) {
-      box.append(el('div', 'wsub', 'Not here yet (' + outs.length + ')'));
-      for (const p of outs) row(p, [p.role, p.phone], el('span', 'pill ' + (over ? 'p-wait' : 'p-rsvp'), over ? 'Not here' : 'Expected'));
+      const tg = el('button', 'wsub', (showOut ? '▾ ' : '▸ ') + 'Not here yet (' + outs.length + ')' + (showOut ? '' : ' · tap to show')); tg.type = 'button';
+      tg.addEventListener('click', () => { WOPEN.has(w.n) ? WOPEN.delete(w.n) : WOPEN.add(w.n); render(); }); box.append(tg);
+      if (showOut) for (const p of outs) row(p, [p.role, p.phone], el('span', 'pill ' + (over ? 'p-wait' : 'p-rsvp'), over ? 'Not here' : 'Expected'));
     }
   });
   const ws = walk.filter(match).sort((a, b) => t(a) - t(b));
@@ -735,7 +741,7 @@ function scoreForm(slot, p) {
   f.querySelector('.cancel').addEventListener('click', () => { f.reset(); setRole(); setWho(); upd(); f.querySelector('.sm').textContent = ''; });
   f.addEventListener('submit', ev => {
     ev.preventDefault(); const m = f.querySelector('.sm');
-    if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry or Darius.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
+    if (!E('interviewer').value) { m.textContent = 'Pick who is scoring: Terry, Darius or Mini.'; f.querySelector('.seg').scrollIntoView({ block: 'center' }); return; }
     const L = lead(), keys = keysFor(L);
     if (!keys.every(k => E(k).value)) { m.textContent = 'Give a 1–5 score on every line.'; return; }
     const st = sends();
